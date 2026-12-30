@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Modal, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
-import { colors, radius } from '../theme';
+import { Modal, View, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text } from '../components/Text';
+import { colors } from '../theme';
 
 /**
  * A full-screen "working" overlay for actions that have no button to put a
@@ -78,9 +79,9 @@ export const useGlobalLoader = (): GlobalLoaderValue => useContext(GlobalLoaderC
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', alignItems: 'center' },
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.xl, paddingVertical: 24, paddingHorizontal: 32,
-    alignItems: 'center', gap: 12, minWidth: 140
+  card: { 
+    alignItems: 'center', gap: 12, minWidth: 140, paddingVertical: 24, paddingHorizontal: 32,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
   label: { fontSize: 15, fontWeight: '600', color: colors.textPrimary }
 });

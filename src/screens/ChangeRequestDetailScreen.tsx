@@ -1,9 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, DeviceEventEmitter } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert, ActivityIndicator, DeviceEventEmitter } from 'react-native';
+import { Text } from '../components/Text';
 import { useFocusEffect } from '@react-navigation/native';
 import Toast from 'react-native-toast-message';
 import BottomSheet, { SheetActions } from '../components/BottomSheet';
 import { Field } from '../components/FormControls';
+import Button from '../components/Button';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import RequestStatusPill from '../components/RequestStatusPill';
 import {
@@ -18,7 +20,7 @@ import { getErrorMessage } from '../utils/errors';
 import { NOTIFICATIONS_CHANGED_EVENT } from '../utils/constants';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { ChangeRequest } from '../types/models';
-import { colors, elevation, radius, spacing, type } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 
 type Props = RootStackScreenProps<'ChangeRequestDetail'>;
 type Decision = 'approve' | 'reject';
@@ -146,18 +148,12 @@ export default function ChangeRequestDetailScreen({ route, navigation }: Props) 
 
         {canDecide && (
           <View style={s.actions}>
-            <TouchableOpacity style={[s.btn, s.rejectBtn]} onPress={() => openDecision('reject')} accessibilityRole="button">
-              <Text style={s.rejectText}>Reject</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[s.btn, s.approveBtn]} onPress={() => openDecision('approve')} accessibilityRole="button">
-              <Text style={s.approveText}>Approve</Text>
-            </TouchableOpacity>
+            <Button label="Reject" variant="secondary" onPress={() => openDecision('reject')} style={s.btn} />
+            <Button label="Approve" variant="accent" onPress={() => openDecision('approve')} style={s.btn} />
           </View>
         )}
         {canWithdraw && (
-          <TouchableOpacity style={[s.btn, s.withdrawBtn]} onPress={withdraw} accessibilityRole="button">
-            <Text style={s.withdrawText}>Withdraw Request</Text>
-          </TouchableOpacity>
+          <Button label="Withdraw Request" variant="secondary" onPress={withdraw} />
         )}
       </ScrollView>
 
@@ -188,20 +184,14 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, ...elevation.card },
-  title: { fontSize: type.title, fontWeight: '800', color: colors.textPrimary },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.sm },
+  title: { fontFamily: fonts.display, fontSize: type.title, fontWeight: '800', color: colors.textPrimary },
   target: { fontSize: type.body, fontWeight: '600', color: colors.textSecondary },
   divider: { height: 1, backgroundColor: colors.divider, marginVertical: spacing.sm },
   row: { gap: 2, marginBottom: spacing.sm },
-  rowLabel: { fontSize: type.small, fontWeight: '700', color: colors.textMuted },
-  rowValue: { fontSize: type.body, color: colors.textPrimary },
+  rowLabel: { fontSize: type.label, color: colors.textMuted },
+  rowValue: { fontSize: type.bodyLarge, lineHeight: 21, color: colors.textPrimary },
   actions: { flexDirection: 'row', gap: spacing.md },
-  btn: { flex: 1, paddingVertical: spacing.md, borderRadius: radius.lg, alignItems: 'center' },
-  rejectBtn: { borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.surface },
-  rejectText: { fontSize: type.bodyLarge, fontWeight: '700', color: colors.danger },
-  approveBtn: { backgroundColor: colors.accent },
-  approveText: { fontSize: type.bodyLarge, fontWeight: '700', color: colors.onPrimary },
-  withdrawBtn: { borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
-  withdrawText: { fontSize: type.bodyLarge, fontWeight: '700', color: colors.textSecondary },
+  btn: { flex: 1 },
   sheetHint: { fontSize: type.body, color: colors.textSecondary, marginBottom: spacing.md },
 });

@@ -1,16 +1,19 @@
 import React, { useState, useCallback } from 'react';
 import { formatMoney } from '../utils/format';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { Text } from '../components/Text';
 import { useFocusEffect } from '@react-navigation/native';
 import { getDashboardStats, DashboardStats } from '../api/dashboardService';
 import { useGarage } from '../context/GarageContext';
 import { useAuth } from '../context/AuthContext';
 import MonthlyBusinessCard from '../components/MonthlyBusinessCard';
 import Toast from 'react-native-toast-message';
+import Card from '../components/Card';
+import { statusTone } from '../components/Badge';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import { TAB_BAR_CLEARANCE } from '../components/FloatingTabBar';
 import type { MainTabScreenProps } from '../types/navigation';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, tones } from '../theme';
 
 type Props = MainTabScreenProps<'Dashboard'>;
 
@@ -25,17 +28,6 @@ const STATUS_LABELS: Record<string, string> = {
   ready_for_pickup: 'Ready for Pickup',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  new: colors.info,
-  estimation_sent: colors.warning,
-  approved: palette.violet500,
-  in_progress: palette.pink500,
-  quality_check: palette.cyan500,
-  ready_for_pickup: colors.success,
-  delivered: colors.textMuted,
-  cancelled: colors.danger,
 };
 
 const BAR_MAX_HEIGHT = 110;
@@ -108,8 +100,7 @@ export default function DashboardScreen(_props: Props) {
         {hasRole('owner', 'admin') && <MonthlyBusinessCard />}
 
         {/* ── Weekly Revenue ── */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Weekly Revenue</Text>
+        <Card title="Weekly Revenue">
           {weeklyRevenue.length === 0 ? (
             <Text style={styles.emptyText}>No revenue data yet</Text>
           ) : (
@@ -130,11 +121,10 @@ export default function DashboardScreen(_props: Props) {
               })}
             </View>
           )}
-        </View>
+        </Card>
 
         {/* ── Job Status Breakdown ── */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Job Status Breakdown</Text>
+        <Card title="Job Status Breakdown">
           {statusEntries.length === 0 ? (
             <Text style={styles.emptyText}>No job cards yet</Text>
           ) : (
@@ -144,18 +134,17 @@ export default function DashboardScreen(_props: Props) {
                 <View style={styles.hBarTrack}>
                   <View style={[
                     styles.hBarFill,
-                    { width: `${(count / maxStatusCount) * 100}%`, backgroundColor: STATUS_COLORS[status] || colors.primary }
+                    { width: `${(count / maxStatusCount) * 100}%`, backgroundColor: tones[statusTone(status)].fg }
                   ]} />
                 </View>
                 <Text style={styles.hBarValue}>{count}</Text>
               </View>
             ))
           )}
-        </View>
+        </Card>
 
         {/* ── Staff Performance ── */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Staff Performance</Text>
+        <Card title="Staff Performance">
           {staffAchievement.length === 0 ? (
             <Text style={styles.emptyText}>No completed jobs yet</Text>
           ) : (
@@ -165,7 +154,7 @@ export default function DashboardScreen(_props: Props) {
                   <Text style={styles.staffName} numberOfLines={1}>{s.staffName}</Text>
                   <Text style={styles.staffValue}>{formatCurrency(s.totalLabor)}</Text>
                 </View>
-                <View style={styles.hBarTrack}>
+                <View style={styles.staffTrack}>
                   <View style={[
                     styles.hBarFill,
                     { width: `${(s.totalLabor / maxStaffLabor) * 100}%`, backgroundColor: colors.primary }
@@ -175,7 +164,7 @@ export default function DashboardScreen(_props: Props) {
               </View>
             ))
           )}
-        </View>
+        </Card>
       </ScrollView>
     </ResponsiveScreen>
   );
@@ -188,7 +177,6 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    // Extra clearance for the floating dock tab bar.
     paddingBottom: TAB_BAR_CLEARANCE + 20,
   },
   loadingContainer: {
@@ -201,26 +189,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
 
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: colors.shadowAmbient,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.textPrimary,
-    marginBottom: 16,
-  },
   emptyText: {
     fontSize: 13,
-    color: colors.textFaint,
+    color: colors.textMuted,
     textAlign: 'center',
     paddingVertical: 20,
   },
@@ -235,28 +206,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
   },
-  barValue: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.primary,
-    marginBottom: 4,
-  },
-  barTrack: {
-    width: 18,
-    height: BAR_MAX_HEIGHT,
-    justifyContent: 'flex-end',
-  },
-  bar: {
-    width: 18,
-    borderRadius: radius.xs,
-    backgroundColor: colors.primary,
-  },
-  barLabel: {
-    fontSize: 11,
-    color: colors.textFaint,
-    fontWeight: '600',
-    marginTop: 8,
-  },
+  barValue: { fontSize: 11, fontWeight: '600', color: colors.textMuted, marginBottom: 4 },
+  barTrack: { width: 22, height: BAR_MAX_HEIGHT, justifyContent: 'flex-end' },
+  bar: { width: 22, backgroundColor: colors.primary },
+  barLabel: { fontSize: 12, color: colors.textMuted, marginTop: 8 },
 
   // Horizontal bars (job status / staff)
   hBarRow: {
@@ -265,30 +218,12 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 14,
   },
-  hBarLabel: {
-    width: 96,
-    fontSize: 12,
-    color: palette.gray600,
-    fontWeight: '600',
-  },
-  hBarTrack: {
-    flex: 1,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.surfaceMuted,
-    overflow: 'hidden',
-  },
+  hBarLabel: { width: 116, fontSize: 13, color: colors.textSecondary },
+  hBarTrack: { flex: 1, height: 8, backgroundColor: colors.surfaceSunken },
   hBarFill: {
     height: '100%',
-    borderRadius: 5,
   },
-  hBarValue: {
-    width: 28,
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: colors.textPrimary,
-    textAlign: 'right',
-  },
+  hBarValue: { width: 36, textAlign: 'right', fontFamily: fonts.display, fontSize: 14, fontWeight: '700', color: colors.textPrimary },
 
   // Staff performance
   staffRow: {
@@ -299,20 +234,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 6,
   },
-  staffName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    flex: 1,
-  },
-  staffValue: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: colors.primary,
-  },
-  staffMeta: {
-    fontSize: 11,
-    color: colors.textFaint,
-    marginTop: 4,
-  },
+  staffName: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+  staffValue: { fontFamily: fonts.display, fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  // No `flex`: this one sits in a column, where `flex: 1` would collapse it.
+  staffTrack: { height: 8, backgroundColor: colors.surfaceSunken },
+  staffMeta: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
 });

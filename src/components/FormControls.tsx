@@ -1,9 +1,11 @@
 import React, { useState, ComponentProps } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet, KeyboardTypeOptions } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, KeyboardTypeOptions } from 'react-native';
+import { Text, TextInput } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useController, type Control, type FieldValues, type FieldPath } from 'react-hook-form';
+import Button from './Button';
 import BottomSheetPicker, { type BottomSheetPickerProps } from './BottomSheetPicker';
-import { colors, radius } from '../theme';
+import { colors } from '../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -35,11 +37,12 @@ export function Field({
   maxLength, textContentType, autoFocus, testID
 }: FieldProps) {
   const [show, setShow] = useState(false);
+  const [focused, setFocused] = useState(false);
   const isPwd = secureTextEntry !== undefined;
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}{required ? ' *' : ''}</Text>
-      <View style={[styles.inputRow, !editable && styles.inputDimmed, !!error && styles.inputRowError]}>
+      <View style={[styles.inputRow, !editable && styles.inputDimmed, focused && styles.inputRowFocused, !!error && styles.inputRowError]}>
         <TextInput
           style={styles.inputField}
           /* The <Text> label is not associated with the input on RN, so without
@@ -49,7 +52,8 @@ export function Field({
           accessibilityLabel={label}
           value={value}
           onChangeText={onChangeText}
-          onBlur={onBlur}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); onBlur?.(); }}
           placeholder={placeholder}
           placeholderTextColor={colors.textFaint}
           keyboardType={keyboardType || 'default'}
@@ -62,7 +66,13 @@ export function Field({
           testID={testID}
         />
         {isPwd && (
-          <TouchableOpacity onPress={() => setShow(s => !s)} style={{ padding: 4 }}>
+          <TouchableOpacity
+            onPress={() => setShow(s => !s)}
+            style={{ padding: 4 }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={show ? 'Hide password' : 'Show password'}
+          >
             <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textFaint} />
           </TouchableOpacity>
         )}
@@ -143,32 +153,23 @@ interface PrimaryBtnProps {
 }
 
 export function PrimaryBtn({ label, icon, onPress, loading }: PrimaryBtnProps) {
-  return (
-    <TouchableOpacity style={[styles.primaryBtn, loading && { opacity: 0.6 }]} onPress={onPress} disabled={loading} activeOpacity={0.8}>
-      {loading ? <ActivityIndicator color={colors.textOnPrimary} size="small" /> : (
-        <><Ionicons name={icon} size={17} color={colors.textOnPrimary} /><Text style={styles.primaryBtnText}>{label}</Text></>
-      )}
-    </TouchableOpacity>
-  );
+  return <Button label={label} icon={icon} onPress={onPress} loading={loading} style={styles.primaryBtn} />;
 }
 
 const styles = StyleSheet.create({
-  fieldWrap: { marginBottom: 14 },
-  fieldLabel: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
-  inputRow: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 12,
+  fieldWrap: { marginBottom: 16 },
+  fieldLabel: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  inputRow: { 
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
   },
+  inputRowFocused: { borderColor: colors.primary },
   inputRowError: { borderColor: colors.danger },
-  inputDimmed: { opacity: 0.55 },
-  inputField: { flex: 1, height: 44, fontSize: 15, color: colors.textStrong },
-  fieldError: { fontSize: 12, color: colors.danger, marginTop: 5 },
+  inputDimmed: { backgroundColor: colors.surfaceMuted, opacity: 0.7 },
+  inputField: { flex: 1, height: 48, fontSize: 15, color: colors.textPrimary },
+  fieldError: { fontSize: 13, color: colors.danger, marginTop: 5 },
   // The picker carries its own bottom margin, so this sits tighter than fieldError.
-  pickerError: { fontSize: 12, color: colors.danger, marginTop: -8, marginBottom: 10 },
+  pickerError: { fontSize: 13, color: colors.danger, marginTop: -8, marginBottom: 10 },
 
-  primaryBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.primary, borderRadius: radius.lg, paddingVertical: 13, marginTop: 6,
-  },
-  primaryBtnText: { color: colors.textOnPrimary, fontSize: 15, fontWeight: 'bold' },
+  primaryBtn: { marginTop: 6 },
 });

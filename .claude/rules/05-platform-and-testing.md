@@ -3,21 +3,11 @@
 
 ## Platform-Specific Notes
 
-### Android Shadows
-Always include `elevation` alongside `shadow*` properties:
-
-```javascript
-card: {
-  shadowColor: '#000',
-  shadowOpacity: 0.05,
-  shadowRadius: 5,
-  shadowOffset: { width: 0, height: 2 },
-  elevation: 2,  // Required for Android
-},
-```
+### No Shadows
+The design is flat. Do not add `elevation` or `shadow*` props; see **Styling Rules**.
 
 ### Safe Area
-The app uses `react-native-safe-area-context` — wrap full-screen content with `SafeAreaView` when not using navigation headers.
+The app uses `react-native-safe-area-context` — wrap full-screen content with `SafeAreaView` when not using navigation headers. `ScreenHeader` already handles the top inset.
 
 ### Keyboard Handling
 For screens with forms, wrap content in `KeyboardAvoidingView`:
@@ -124,15 +114,15 @@ npm run test:watch # watch mode while developing
 - [ ] Dependencies installed under Node 20 / npm 10 (`nvm use`) — verify with `npx -y npm@10 ci --dry-run`
 - [ ] No new component that duplicates one already in `src/components/`
 - [ ] No `console.log` statements
-- [ ] All colors use documented hex palette (no named colors or arbitrary hex)
+- [ ] All colors come from `src/theme.ts` (no hex literals or named colors)
 - [ ] All styles use `StyleSheet.create()` (no inline style objects for reusable patterns)
 - [ ] All API calls go through `src/api/` service files
-- [ ] Loading states show `ActivityIndicator` with color `#3b5ff8`
+- [ ] Loading states show `ActivityIndicator` with `colors.primary`, or a `Skeleton`
 - [ ] Error states show `Toast.show()` with user-friendly messages
 - [ ] List screens implement pull-to-refresh (`RefreshControl`)
 - [ ] New screens are registered in `AppNavigator.tsx` **and** `src/types/navigation.ts`'s `ParamList`
 - [ ] Navigation params pass IDs, not full objects
-- [ ] Android shadows include `elevation` property
+- [ ] No corner radius, shadow or `elevation` added
 - [ ] Forms handle keyboard avoidance on iOS
 - [ ] No hardcoded API URLs — use environment variable
 - [ ] No component is defined inside another component's render body

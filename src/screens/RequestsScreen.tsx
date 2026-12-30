@@ -1,7 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { Text } from '../components/Text';
 import { useFocusEffect } from '@react-navigation/native';
 import Toast from 'react-native-toast-message';
+import EmptyState from '../components/EmptyState';
+import Segmented from '../components/Segmented';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import RequestStatusPill from '../components/RequestStatusPill';
 import { getChangeRequests } from '../api/changeRequestService';
@@ -12,7 +15,7 @@ import { formatDate } from '../utils/format';
 import { REQUESTS_FETCH_LIMIT } from '../utils/constants';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { ChangeRequest } from '../types/models';
-import { colors, elevation, radius, spacing, type } from '../theme';
+import { colors, spacing, type } from '../theme';
 
 type Props = RootStackScreenProps<'Requests'>;
 type Tab = 'pending' | 'all';
@@ -49,11 +52,7 @@ export default function RequestsScreen({ navigation }: Props) {
       <View style={s.container}>
         {isApprover && (
           <View style={s.tabs}>
-            {(['pending', 'all'] as const).map(t => (
-              <TouchableOpacity key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => switchTab(t)} accessibilityRole="button" accessibilityState={{ selected: tab === t }}>
-                <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'pending' ? 'Pending' : 'All'}</Text>
-              </TouchableOpacity>
-            ))}
+            <Segmented<Tab> value={tab} onChange={switchTab} options={[{ value: 'pending', label: 'Pending' }, { value: 'all', label: 'All' }]} />
           </View>
         )}
         {requests === null ? (
@@ -65,11 +64,13 @@ export default function RequestsScreen({ navigation }: Props) {
             contentContainerStyle={s.list}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
             ListEmptyComponent={
-              <Text style={s.empty}>
-                {isApprover
+              <EmptyState
+                icon="file-tray-outline"
+                title="No requests"
+                message={isApprover
                   ? (tab === 'pending' ? 'Nothing is waiting for a decision.' : 'Requests your staff raise appear here.')
                   : 'Requests you raise from a job card or invoice appear here.'}
-              </Text>
+              />
             }
             renderItem={({ item }) => (
               <TouchableOpacity style={s.row} onPress={() => navigation.navigate('ChangeRequestDetail', { id: item._id })} accessibilityRole="button">
@@ -91,16 +92,14 @@ export default function RequestsScreen({ navigation }: Props) {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  tabs: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  tab: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
-  tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tabText: { fontSize: type.body, fontWeight: '700', color: colors.textSecondary },
-  tabTextActive: { color: colors.onPrimary },
+  tabs: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   loader: { marginTop: spacing.xxxl },
-  list: { padding: spacing.lg, gap: spacing.md },
-  empty: { textAlign: 'center', color: colors.textMuted, fontSize: type.body, marginTop: spacing.xxxl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, ...elevation.card },
+  list: { padding: spacing.lg, gap: spacing.sm },
+  row: { 
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+  },
   rowMain: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: type.bodyLarge, fontWeight: '700', color: colors.textPrimary },
-  rowSub: { fontSize: type.small, color: colors.textMuted },
+  rowTitle: { fontSize: type.subtitle, fontWeight: '600', color: colors.textPrimary },
+  rowSub: { fontSize: type.label, lineHeight: 18, color: colors.textMuted },
 });

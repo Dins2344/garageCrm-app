@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, ListRenderItem } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, ListRenderItem } from 'react-native';
+import { Text } from '../components/Text';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +9,10 @@ import { getExpenses, createExpense, updateExpense, deleteExpense } from '../api
 import { useGarage } from '../context/GarageContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
 import { useDebounce } from '../hooks/useDebounce';
+import Badge from '../components/Badge';
+import EmptyState from '../components/EmptyState';
+import Fab, { FAB_CLEARANCE } from '../components/Fab';
+import IconButton from '../components/IconButton';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import BottomSheet, { SheetActions } from '../components/BottomSheet';
 import BottomSheetPicker from '../components/BottomSheetPicker';
@@ -21,7 +26,7 @@ import { expenseSchema, type ExpenseFormValues, type ExpenseFormOutput } from '.
 import { getErrorMessage } from '../utils/errors';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { Expense, ExpenseCategory } from '../types/models';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts } from '../theme';
 
 type Props = RootStackScreenProps<'Expenses'>;
 
@@ -234,10 +239,8 @@ export default function ExpensesScreen(_props: Props) {
         <Text style={s.amount}>{formatMoney(item.amount, locale)}</Text>
       </View>
       <View style={s.cardBottom}>
-        <View style={s.chip}><Text style={s.chipText}>{EXPENSE_CATEGORY_LABEL[item.category] || item.category}</Text></View>
-        <TouchableOpacity onPress={() => handleDelete(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`Delete ${item.title}`} testID={`delete-${item._id}`}>
-          <Ionicons name="trash-outline" size={18} color={colors.danger} />
-        </TouchableOpacity>
+        <Badge label={EXPENSE_CATEGORY_LABEL[item.category] || item.category} />
+        <IconButton icon="trash-outline" label={`Delete ${item.title}`} tone="danger" onPress={() => handleDelete(item)} testID={`delete-${item._id}`} />
       </View>
     </TouchableOpacity>
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -259,7 +262,7 @@ export default function ExpensesScreen(_props: Props) {
         </View>
 
         <View style={s.totalCard} testID="month-total">
-          <View style={s.totalIcon}><Ionicons name="wallet-outline" size={20} color={colors.danger} /></View>
+          <Ionicons name="wallet-outline" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Text style={s.totalLabel}>{category ? 'Total of matching expenses' : 'Total spent this month'}</Text>
             <Text style={s.totalValue}>{formatMoney(totalAmount, locale)}</Text>
@@ -279,20 +282,16 @@ export default function ExpensesScreen(_props: Props) {
             onEndReached={loadMore}
             onEndReachedThreshold={0.5}
             ListEmptyComponent={
-              <View style={s.empty}>
-                <Ionicons name="wallet-outline" size={48} color={colors.borderStrong} />
-                <Text style={s.emptyText}>No expenses recorded</Text>
-                <Text style={s.emptyHint}>
-                  {category ? 'Try a different category' : 'Record rent, parts and salaries to see this month\'s profit on the Dashboard.'}
-                </Text>
-              </View>
+              <EmptyState
+                icon="wallet-outline"
+                title="No expenses recorded"
+                message={category ? 'Try a different category' : 'Record rent, parts and salaries to see this month\'s profit on the Dashboard.'}
+              />
             }
           />
         )}
 
-        <TouchableOpacity style={s.fab} onPress={openAdd} testID="add-expense-fab" accessibilityLabel="Add expense">
-          <Ionicons name="add" size={28} color={colors.textOnPrimary} />
-        </TouchableOpacity>
+        <Fab label="Add expense" onPress={openAdd} testID="add-expense-fab" />
 
         <ExpenseSheet visible={sheetVisible} editing={editing} onClose={() => setSheetVisible(false)} onSave={handleSave} />
       </View>
@@ -304,42 +303,27 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   toolbar: { paddingHorizontal: 16, paddingTop: 12 },
   filterRow: { paddingHorizontal: 16, paddingTop: 8 },
-  totalCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4,
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
+  totalCard: { 
+    flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 16, marginTop: 8, marginBottom: 12, padding: 14,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
-  totalIcon: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: colors.dangerSoft, alignItems: 'center', justifyContent: 'center' },
-  totalLabel: { fontSize: 12, color: colors.textMuted },
-  totalValue: { fontSize: 20, fontWeight: '800', color: colors.textPrimary, marginTop: 2 },
-  list: { padding: 16, paddingBottom: 100 },
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginBottom: 10,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
+  totalLabel: { fontSize: 13, color: colors.textMuted },
+  totalValue: { fontFamily: fonts.display, fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: colors.textPrimary },
+  list: { paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingLeft: 14, paddingRight: 14, paddingTop: 14, paddingBottom: 6, marginBottom: 10 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  title: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  meta: { fontSize: 12, color: colors.textMuted, marginTop: 2, textTransform: 'capitalize' },
-  amount: { fontSize: 16, fontWeight: '800', color: colors.textPrimary },
-  cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
-  chip: { backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  chipText: { fontSize: 11, fontWeight: '700', color: colors.textSecondary },
+  title: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  meta: { fontSize: 13, color: colors.textMuted, marginTop: 1, textTransform: 'capitalize' },
+  amount: { fontFamily: fonts.display, fontSize: 16, fontWeight: '800', color: colors.textPrimary },
+  cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10, marginTop: 4 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  empty: { alignItems: 'center', marginTop: 40, paddingHorizontal: 24 },
-  emptyText: { marginTop: 12, fontSize: 16, color: colors.textMuted },
-  emptyHint: { marginTop: 4, fontSize: 13, color: colors.textFaint, textAlign: 'center', lineHeight: 18 },
-  fab: {
-    position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: radius.xxl,
-    backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center',
-    shadowColor: colors.primary, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 4 }, elevation: 6,
-  },
   row: { flexDirection: 'row' },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
-  dateTrigger: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 12,
-    borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, backgroundColor: colors.surface,
+  label: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  dateTrigger: { 
+    flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 12,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
   },
   dateTriggerError: { borderColor: colors.danger },
-  dateText: { fontSize: 14, color: colors.textStrong, flex: 1 },
-  errorText: { fontSize: 12, color: palette.red700, marginTop: 4 },
+  dateText: { flex: 1, fontSize: 15, color: colors.textPrimary },
+  errorText: { fontSize: 13, color: colors.danger, marginTop: 5 },
 });

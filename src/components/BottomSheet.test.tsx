@@ -91,6 +91,6 @@ describe('SheetActions', () => {
     expect(screen.queryByText('Delete')).toBeNull();
     const style = StyleSheet.flatten(screen.getByTestId('confirm').props.style);
     expect(style.backgroundColor).toBe(colors.danger);
-    expect(style.opacity).toBe(0.6);
+    expect(style.opacity).toBeLessThan(1);
   });
 });

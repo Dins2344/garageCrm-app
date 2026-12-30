@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { useGarage } from '../context/GarageContext';
 import { getPlans } from '../api/metaService';
+import Badge from '../components/Badge';
+import Notice from '../components/Notice';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import { Skeleton } from '../components/Skeleton';
 import { formatMoney } from '../utils/format';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { PlanCatalog, PlanCatalogEntry, PlanId } from '../types/models';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 type Props = RootStackScreenProps<'Plans'>;
 
@@ -51,13 +54,7 @@ export default function PlansScreen(_props: Props) {
         ) : (
           <>
             {!catalog.purchasing.enabled && (
-              <View style={styles.notice} testID="coming-soon">
-                <Ionicons name="time-outline" size={20} color={palette.amber800} />
-                <View style={styles.noticeBody}>
-                  <Text style={styles.noticeTitle}>Paid plans are coming soon</Text>
-                  <Text style={styles.noticeText}>{catalog.purchasing.message}</Text>
-                </View>
-              </View>
+              <Notice tone="warning" icon="time-outline" title="Paid plans are coming soon" message={catalog.purchasing.message} style={styles.notice} testID="coming-soon" />
             )}
 
             {catalog.plans.map(plan => (
@@ -89,15 +86,7 @@ function PlanCard({ plan, current, money }: {
     <View style={[styles.card, highlighted && styles.cardHighlighted]} testID={`plan-${plan.id}`}>
       <View style={styles.cardHeader}>
         <Text style={styles.planName}>{plan.name}</Text>
-        {current ? (
-          <View style={[styles.badge, styles.badgeCurrent]}>
-            <Text style={[styles.badgeText, styles.badgeTextCurrent]}>Current plan</Text>
-          </View>
-        ) : highlighted ? (
-          <View style={[styles.badge, styles.badgePopular]}>
-            <Text style={[styles.badgeText, styles.badgeTextPopular]}>Popular</Text>
-          </View>
-        ) : null}
+        {current ? <Badge label="Current plan" tone="success" /> : highlighted ? <Badge label="Popular" tone="info" /> : null}
       </View>
       <Text style={styles.tagline}>{plan.tagline}</Text>
 
@@ -118,7 +107,7 @@ function PlanCard({ plan, current, money }: {
       <View style={styles.features}>
         {plan.features.map(feature => (
           <View key={feature} style={styles.feature}>
-            <Ionicons name="checkmark" size={16} color={palette.emerald700} />
+            <Ionicons name="checkmark" size={16} color={colors.success} />
             <Text style={styles.featureText}>{feature}</Text>
           </View>
         ))}
@@ -130,7 +119,7 @@ function PlanCard({ plan, current, money }: {
 function PlansSkeleton() {
   return (
     <View testID="plans-skeleton">
-      <View style={styles.notice}>
+      <View style={[styles.card, styles.notice]}>
         <Skeleton width="80%" height={14} />
       </View>
       {[0, 1, 2].map(i => (
@@ -151,34 +140,20 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 32 },
   empty: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 32 },
-  notice: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
-    backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warning,
-    borderRadius: radius.lg, padding: 14, marginBottom: 16
-  },
-  noticeBody: { flex: 1 },
-  noticeTitle: { fontSize: 14, fontWeight: '700', color: palette.amber800 },
-  noticeText: { fontSize: 13, color: palette.amber800, lineHeight: 18, marginTop: 2 },
+  notice: { marginBottom: 16 },
   card: {
     backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 12,
     borderWidth: 1, borderColor: colors.border,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4
   },
   cardHighlighted: { borderColor: colors.primary },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  planName: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
-  tagline: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  price: { fontSize: 26, fontWeight: '800', color: colors.textPrimary, marginTop: 14 },
-  pricePeriod: { fontSize: 13, fontWeight: '500', color: colors.textMuted },
-  priceAnnual: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  planName: { fontFamily: fonts.display, fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: colors.textPrimary },
+  tagline: { fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 2 },
+  price: { fontFamily: fonts.display, fontSize: 26, fontWeight: '800', color: colors.textPrimary, marginTop: 14 },
+  pricePeriod: { fontFamily: fonts.body, fontSize: 14, fontWeight: '500', color: colors.textMuted },
+  priceAnnual: { fontFamily: fonts.display, fontSize: 13, fontWeight: '400', color: colors.textMuted, marginTop: 2 },
   features: { marginTop: 14, gap: 8 },
   feature: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  featureText: { flex: 1, fontSize: 13, color: colors.textSecondary, lineHeight: 18 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.xs, borderWidth: 1 },
-  badgeCurrent: { backgroundColor: colors.successSoft, borderColor: colors.success },
-  badgePopular: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  badgeTextCurrent: { color: palette.emerald700 },
-  badgeTextPopular: { color: colors.primary },
-  footnote: { fontSize: 12, color: colors.textFaint, lineHeight: 18, marginTop: 4 }
+  featureText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  footnote: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginTop: 4 }
 });

@@ -1,27 +1,27 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { formatMoney, formatDate } from '../utils/format';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, RefreshControl, TextInput, Platform, StatusBar, ListRenderItem
+  View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, StatusBar,
+  ListRenderItem
 } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { getInvoices } from '../api/invoiceService';
 import Toast from 'react-native-toast-message';
 import { useGarage } from '../context/GarageContext';
 import { useDebounce } from '../hooks/useDebounce';
+import Badge from '../components/Badge';
+import Chip from '../components/Chip';
+import EmptyState from '../components/EmptyState';
+import ScreenHeader from '../components/ScreenHeader';
+import SearchBox from '../components/SearchBox';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { RootStackScreenProps } from '../types/navigation';
-import type { Invoice, PaymentStatus } from '../types/models';
-import { colors, palette, radius } from '../theme';
+import type { Invoice } from '../types/models';
+import { colors, fonts } from '../theme';
 
 type Props = RootStackScreenProps<'Invoices'>;
-
-const PAYMENT_CONFIG: Record<PaymentStatus, { label: string; bg: string; text: string; dot: string }> = {
-  paid:    { label: 'Paid',    bg: palette.green100, text: palette.emerald700, dot: palette.emerald600 },
-  unpaid:  { label: 'Unpaid',  bg: palette.orange50, text: palette.orange800, dot: palette.orange500 },
-  partial: { label: 'Partial', bg: colors.infoSoft, text: palette.blue700, dot: colors.info },
-};
 
 const LIMIT = 20;
 
@@ -111,7 +111,6 @@ export default function InvoicesScreen({ navigation }: Props) {
   // Wrapped in useCallback so FlatList doesn't get a new renderItem identity
   // on every keystroke in the search box — see CONTRIBUTING.md Performance Conventions.
   const renderItem: ListRenderItem<Invoice> = useCallback(({ item }) => {
-    const cfg = PAYMENT_CONFIG[item.paymentStatus] || PAYMENT_CONFIG.unpaid;
     const balance = item.grandTotal - (item.amountPaid || 0);
     const customer = typeof item.customer === 'object' ? item.customer : null;
     const vehicle = typeof item.vehicle === 'object' ? item.vehicle : null;
@@ -124,18 +123,12 @@ export default function InvoicesScreen({ navigation }: Props) {
       >
         {/* Top row */}
         <View style={s.cardTop}>
-          <View style={s.cardTopLeft}>
+          <View>
             <Text style={s.invoiceNo}>{item.invoiceNumber}</Text>
             <Text style={s.dateText}>{fmtDate(item.createdAt)}</Text>
           </View>
-          <View style={[s.statusBadge, { backgroundColor: cfg.bg }]}>
-            <View style={[s.statusDot, { backgroundColor: cfg.dot }]} />
-            <Text style={[s.statusText, { color: cfg.text }]}>{cfg.label}</Text>
-          </View>
+          <Badge status={item.paymentStatus} label={item.paymentStatus} />
         </View>
-
-        {/* Divider */}
-        <View style={s.divider} />
 
         {/* Customer & Vehicle */}
         <View style={s.metaRow}>
@@ -166,7 +159,7 @@ export default function InvoicesScreen({ navigation }: Props) {
             </View>
           )}
           {item.paymentStatus === 'paid' && (
-            <Ionicons name="checkmark-circle" size={22} color={palette.emerald600} />
+            <Ionicons name="checkmark-circle" size={22} color={colors.success} />
           )}
         </View>
       </TouchableOpacity>
@@ -185,36 +178,12 @@ export default function InvoicesScreen({ navigation }: Props) {
   const renderHeader = () => (
     <View>
       {/* Search */}
-      <View style={s.searchBox}>
-        <Ionicons name="search-outline" size={17} color={colors.textFaint} style={{ marginRight: 8 }} />
-        <TextInput
-          style={s.searchInput}
-          placeholder="Search invoice or customer..."
-          placeholderTextColor={colors.textFaint}
-          value={search}
-          onChangeText={setSearch}
-          returnKeyType="search"
-        />
-        {search.length > 0 && (
-          <TouchableOpacity onPress={() => setSearch('')}>
-            <Ionicons name="close-circle" size={18} color={colors.textFaint} />
-          </TouchableOpacity>
-        )}
-      </View>
+      <SearchBox containerStyle={s.searchBox} placeholder="Search invoice or customer..." value={search} onChangeText={setSearch} returnKeyType="search" />
 
       {/* Filter Tabs */}
       <View style={s.filterRow}>
         {FILTERS.map(f => (
-          <TouchableOpacity
-            key={f.key}
-            style={[s.filterTab, filter === f.key && s.filterTabActive]}
-            onPress={() => setFilter(f.key)}
-            activeOpacity={0.7}
-          >
-            <Text style={[s.filterTabText, filter === f.key && s.filterTabTextActive]}>
-              {f.label}
-            </Text>
-          </TouchableOpacity>
+          <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
         ))}
       </View>
 
@@ -228,15 +197,13 @@ export default function InvoicesScreen({ navigation }: Props) {
   const renderEmpty = () => {
     if (loading) return null;
     return (
-      <View style={s.emptyContainer}>
-        <Ionicons name="document-text-outline" size={56} color={colors.borderStrong} />
-        <Text style={s.emptyTitle}>No Invoices Found</Text>
-        <Text style={s.emptySubtitle}>
-          {search || filter !== 'all'
-            ? 'Try adjusting your search or filter'
-            : 'Invoices are created automatically when you close a job card'}
-        </Text>
-      </View>
+      <EmptyState
+        icon="document-text-outline"
+        title="No Invoices Found"
+        message={search || filter !== 'all'
+          ? 'Try adjusting your search or filter'
+          : 'Invoices are created automatically when you close a job card'}
+      />
     );
   };
 
@@ -255,16 +222,7 @@ export default function InvoicesScreen({ navigation }: Props) {
       <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
 
       {/* Header */}
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={s.headerCenter}>
-          <Text style={s.headerTitle}>Invoices</Text>
-          <Text style={s.headerSub}>Billing & payments</Text>
-        </View>
-        <View style={{ width: 36 }} />
-      </View>
+      <ScreenHeader title="Invoices" subtitle="Billing & payments" onBack={() => navigation.goBack()} />
 
       {loading && !refreshing ? (
         <View style={s.loadingContainer}>
@@ -296,21 +254,6 @@ export default function InvoicesScreen({ navigation }: Props) {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 54 : (StatusBar.currentHeight || 24) + 10,
-    paddingBottom: 14,
-    paddingHorizontal: 16,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surfaceMuted,
-    gap: 12,
-  },
-  backBtn: { padding: 4 },
-  headerCenter: { flex: 1 },
-  headerTitle: { fontSize: 20, fontWeight: 'bold', color: colors.textPrimary },
-  headerSub: { fontSize: 12, color: colors.textFaint, marginTop: 1 },
 
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
   loadingText: { color: colors.textMuted, fontSize: 14 },
@@ -318,61 +261,32 @@ const s = StyleSheet.create({
   list: { padding: 16, paddingBottom: 40 },
 
   // Search
-  searchBox: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 10,
-    borderWidth: 1, borderColor: colors.borderStrong, marginBottom: 12,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: colors.textPrimary, paddingVertical: 0 },
+  searchBox: { marginBottom: 12 },
 
   // Filter tabs
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  filterTab: {
-    paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.xl,
-    backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border,
-  },
-  filterTabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  filterTabText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  filterTabTextActive: { color: colors.textOnPrimary },
 
-  countText: { fontSize: 12, color: colors.textFaint, marginBottom: 10 },
+  countText: { fontSize: 13, color: colors.textMuted, marginBottom: 10 },
 
   // Invoice Card
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginBottom: 12,
-    borderWidth: 1, borderColor: colors.surfaceMuted,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10 },
+  invoiceNo: { fontFamily: fonts.display, fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
+  dateText: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+
+
+
+  metaRow: { flexDirection: 'row', gap: 16, paddingHorizontal: 14, paddingBottom: 14 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
+  metaText: { flex: 1, fontSize: 14, color: colors.textSecondary },
+
+  amountRow: { 
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 14,
+    borderTopWidth: 1, borderTopColor: colors.border,
   },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
-  cardTopLeft: {},
-  invoiceNo: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  dateText: { fontSize: 11, color: colors.textFaint, marginTop: 2 },
+  amountLabel: { fontSize: 13, color: colors.textMuted },
+  amountValue: { fontFamily: fonts.display, fontSize: 17, fontWeight: '800', color: colors.textPrimary },
+  dueLabel: { fontSize: 13, color: colors.textMuted },
+  dueValue: { fontFamily: fonts.display, fontSize: 17, fontWeight: '800', color: colors.danger },
 
-  statusBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.xl,
-  },
-  statusDot: { width: 7, height: 7, borderRadius: 4 },
-  statusText: { fontSize: 12, fontWeight: '700' },
-
-  divider: { height: 1, backgroundColor: colors.surfaceMuted, marginBottom: 10 },
-
-  metaRow: { flexDirection: 'row', gap: 16, marginBottom: 12 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
-  metaText: { fontSize: 12, color: colors.textSecondary, flex: 1 },
-
-  amountRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: colors.background, padding: 10, borderRadius: radius.lg,
-  },
-  amountLabel: { fontSize: 11, color: colors.textFaint, marginBottom: 2 },
-  amountValue: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  dueLabel: { fontSize: 11, color: colors.textFaint, marginBottom: 2 },
-  dueValue: { fontSize: 15, fontWeight: 'bold', color: colors.danger },
-
-  // Empty state
-  emptyContainer: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
-  emptyTitle: { fontSize: 18, fontWeight: 'bold', color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
-  emptySubtitle: { fontSize: 14, color: colors.textFaint, textAlign: 'center', lineHeight: 20 },
 });

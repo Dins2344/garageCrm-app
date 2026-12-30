@@ -137,7 +137,7 @@ Toast.show({ type: 'success', text1: '[emoji] Job Card Created!' });
 
 // Use an Ionicon next to the text
 <View style={s.cardTitleRow}>
-  <Ionicons name="person-outline" size={16} color="#3b5ff8" />
+  <Ionicons name="person-outline" size={16} color={colors.primary} />
   <Text style={s.cardTitle}>Customer</Text>
 </View>
 Toast.show({ type: 'success', text1: 'Job Card Created!' });
@@ -160,26 +160,17 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 ## Reuse Components Before Building New Ones
 
 This app has a small, deliberate component set. A new component written from
-React Native defaults looks obviously bolted on — square corners, hairline grey
-borders, system font weights — and quietly forks the design language.
+React Native defaults looks obviously bolted on — system font, grey borders,
+missing pressed states — and quietly forks the design language.
 
-**Check these first:**
-
-| Need                          | Use                                  |
-| ----------------------------- | ------------------------------------ |
-| Dropdown / option list        | `BottomSheetPicker` (supports `searchable`) |
-| Text input with a label       | `Field` from `FormControls`          |
-| Primary action button         | `PrimaryBtn` from `FormControls`     |
-| Screen wrapper / max width    | `ResponsiveScreen`                   |
-| Job status progression        | `StatusStepper`                      |
-| Toast styling                 | `toastConfig`                        |
+**Check the table in `CLAUDE.md` first**, under "Use the components that exist".
 
 **The order of preference:**
 
 1. Use the existing component.
 2. Add a prop to it, if it is nearly right.
-3. Only then write a new one — styled from the palette and shadow conventions
-   in **Styling Rules** above, never from defaults.
+3. Only then write a new one — styled from the tokens in **Styling Rules**
+   above, never from defaults.
 
 ```javascript
 // Don't hand-roll a picker when BottomSheetPicker exists
@@ -187,7 +178,7 @@ borders, system font weights — and quietly forks the design language.
 
 // Don't create a second card style that almost matches the shared one
 card: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#ccc' }
-// Match the documented look: borderRadius 16-20, soft tinted shadow, no hard border
+// Use `Card`
 ```
 
 Two components that look 95% alike will drift apart, and that drift is what
@@ -211,7 +202,7 @@ makes an app feel machine-assembled.
 
 // Don't use arbitrary color values
 <Text style={{ color: 'tomato' }}>
-// Use the documented hex palette
+// Use a token from src/theme.ts
 
 // Don't pass complex objects through navigation params
 navigation.navigate('Detail', { entireObject: {...} });

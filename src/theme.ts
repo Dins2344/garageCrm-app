@@ -14,16 +14,18 @@
  * Two layers, on purpose:
  *
  *   palette — raw values with no meaning attached. Named after the Tailwind
- *             ramp they came from, because they are that ramp (#6b7280 is
- *             gray-500, #10b981 is emerald-500, and so on), plus the two
- *             custom brand values.
+ *             ramp they came from. Only values something uses are kept.
  *
  *   colors  — what a thing is *for*. Screens should use these. Reach into
  *             `palette` only for a genuine one-off with no semantic role, and
  *             expect to be asked why.
  *
- * Changing the look means editing `colors`, `radius` and `elevation` here.
+ * Changing the look means editing `colors`, `tones`, `radius` and `fonts` here.
  * That is the whole point of the file.
+ *
+ * The look is the web client's **Service Counter** system (`frontend/DESIGN.md`):
+ * square, flat, ruled with one-pixel lines, orange kept for commitment. There are
+ * no shadows and no elevation; depth is a change of ground or a hairline.
  *
  * Kept in step with the web app's palette by hand — see
  * `.claude/rules/00-shared-contract.md` (Shared Color System). The brand blue
@@ -34,14 +36,6 @@
 
 export const palette = {
   white: '#fff',
-  whiteFull: '#ffffff',
-  black: '#000',
-
-  /** Warm off-white the app used as its page ground before the bone ramp. */
-  bone: '#fdfcfb',
-  boneAlt: '#f6f7f8',
-  boneCool: '#f1f2f4',
-  boneCooler: '#f0f1f7',
 
   /**
    * The bone ramp, shared with the web client's Service Counter system.
@@ -56,94 +50,47 @@ export const palette = {
   bone50: '#faf8f4',
   bone100: '#f2eee6',
   bone200: '#e4ded1',
-  bone300: '#cfc5b2',
   bone400: '#8a8375',
 
   /** Ink — the standing dark ground, shared with web. */
   ink900: '#0b0f1a',
   ink800: '#141a28',
-  ink700: '#1e2637',
 
   // Neutral ramp (Tailwind gray)
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
   gray500: '#6b7280',
   gray600: '#4b5563',
   gray700: '#374151',
   gray800: '#1f2937',
   gray900: '#111827',
-  grayBorderSoft: '#c7cbd4',
 
-  // Brand — not from Tailwind; shared with web as primary-500.
-  brand: '#3b5ff8',
+  // Brand — not from Tailwind; shared with web as primary-600.
+  brandDeep: '#2540ed',
   brandTint: '#eff2ff',
   brandTintAlt: '#eef2ff',
 
-  // Indigo / violet — secondary accents and the ambient card shadow.
-  indigo500: '#6366f1',
-  indigo300: '#a5b4fc',
-  indigo200: '#c7d2fe',
-  indigo700: '#4338ca',
-  violet500: '#8b5cf6',
-  violet600: '#7c3aed',
-  violet50: '#f5f3ff',
-
   // Status — success
   emerald500: '#10b981',
-  /** Success at ~9% alpha — an 8-digit hex RN accepts. One wash on HomeScreen. */
-  successWash: '#10b98118',
-  emerald600: '#16a34a',
-  emerald700: '#166534',
-  emerald50: '#ecfdf5',
-  green50: '#f0fdf4',
-  green100: '#dcfce7',
-  green200: '#bbf7d0',
   teal700: '#0f766e',
-  teal50: '#f0fdfa',
 
   // Status — danger
-  red500: '#ef4444',
+  red400: '#f87171',
   red700: '#b91c1c',
-  red50: '#fef2f2',
   red100: '#fee2e2',
   red200: '#fecaca',
-  redTintSoft: '#fff5f5',
 
   // Status — warning
   amber500: '#f59e0b',
-  amber600: '#d97706',
   amber700: '#b45309',
-  amber800: '#92400e',
-  amber900: '#a16207',
-  amber50: '#fffbeb',
   amber100: '#fef3c7',
   amber200: '#fde68a',
-  yellow50: '#fefce8',
 
   // Status — info
-  blue500: '#3b82f6',
+  blue400: '#60a5fa',
   blue100: '#dbeafe',
   blue200: '#bfdbfe',
-  blue700: '#1e40af',
-  blue900: '#1e3a8a',
-  blue50: '#eff6ff',
-  sky500: '#0ea5e9',
-  sky700: '#0369a1',
-  sky100: '#bae6fd',
-  sky50: '#f0f9ff',
-  cyan500: '#06b6d4',
-  cyan50: '#ecfeff',
 
-  // Accents used for category tinting
+  // Signal orange, web's `accent`
   orange500: '#f97316',
-  orange200: '#fed7aa',
-  orange50: '#fff7ed',
-  orange800: '#9a3412',
-  pink500: '#ec4899',
-  pink50: '#fdf2f8',
 } as const;
 
 // ─── Semantic roles ────────────────────────────────────────────────────────
@@ -156,16 +103,16 @@ export const colors = {
   surface: palette.bone50,
   /** A recessed row, chip or input well. */
   surfaceMuted: palette.bone100,
-  /** A slightly deeper recess — selected rows, table headers. */
+  /** A slightly deeper recess — selected rows, progress tracks. */
   surfaceSunken: palette.bone200,
 
   // Text
   textPrimary: palette.gray900,
   textStrong: palette.gray800,
   textSecondary: palette.gray700,
-  textMuted: palette.gray500,
-  /** Placeholders, disabled labels, decorative icons. */
-  textFaint: palette.gray400,
+  textMuted: palette.gray600,
+  /** Placeholders and captions. The lightest grey that still clears 4.5:1 on `surface`. */
+  textFaint: palette.gray500,
   textOnPrimary: palette.white,
 
   // Lines
@@ -177,81 +124,92 @@ export const colors = {
   divider: palette.bone200,
 
   // Brand
-  primary: palette.brand,
+  /** In-app actions and links: the web client's button blue. */
+  primary: palette.brandDeep,
   /** Wash behind a selected/active item. */
   primarySoft: palette.brandTint,
   primarySoftAlt: palette.brandTintAlt,
   onPrimary: palette.white,
 
-  // Status
-  success: palette.emerald500,
-  successSoft: palette.emerald50,
-  warning: palette.amber500,
-  warningSoft: palette.amber50,
-  danger: palette.red500,
-  dangerSoft: palette.red50,
-  info: palette.blue500,
-  infoSoft: palette.blue50,
+  // Status. The solid values are dark enough to be read as text on their own
+  // `Soft` ground, which web's 500-weights are not.
+  success: '#047857',
+  successSoft: '#d1fae5',
+  warning: palette.amber700,
+  warningSoft: palette.amber100,
+  danger: '#dc2626',
+  dangerSoft: palette.red100,
+  /** One step darker than web's, which reads at 4.2:1 on its own `infoSoft`. */
+  info: '#1d4ed8',
+  infoSoft: palette.blue100,
 
-  /** Signal orange — the single action that completes a flow. Rationed:
-   *  at most one per screen, or it stops meaning "this is the one". */
+  /** Signal orange — the single action that completes a flow, and the active
+   *  tab. Rationed: at most one action per screen, or it stops meaning "this
+   *  is the one". */
   accent: palette.orange500,
+  onAccent: palette.ink900,
 
-  /** The ambient tint every card shadow is drawn in. Warm, not indigo:
-   *  a cool shadow on a warm ground reads as dirt rather than depth. */
-  shadowAmbient: palette.bone400,
-  shadowHard: palette.black,
+  // Ink — the standing dark band: tab bar, identity panels, toasts.
+  ink: palette.ink900,
+  inkRaised: palette.ink800,
+  onInk: palette.white,
+  /** Secondary text on ink is white at an alpha, never grey. */
+  onInkMuted: 'rgba(255,255,255,0.7)',
+  inkRule: 'rgba(255,255,255,0.15)',
+  inkPanel: 'rgba(255,255,255,0.08)',
 
-  /**
-   * The dim behind a modal or bottom sheet.
-   *
-   * Was written inline as `rgba(0,0,0,0.45)` or `rgba(0,0,0,0.4)` in ten
-   * places, which had already drifted into two different values — a sheet
-   * opened from a screen looked measurably different from the picker opened
-   * inside it. 0.4 is the value the majority used. Every sheet now renders
-   * through `components/BottomSheet.tsx`, which is the only file that reads
-   * this for a sheet; the centred calendar dialog in CreateJobCard is the one
-   * other consumer.
-   */
-  scrim: 'rgba(0,0,0,0.4)',
+  /** The dim behind a modal or bottom sheet. */
+  scrim: 'rgba(11,15,26,0.7)',
 } as const;
+
+/**
+ * Text, ground and edge for a status label. `components/Badge.tsx` maps each
+ * status value to one of these; both clients must agree on which.
+ */
+export const tones = {
+  info: { fg: colors.info, bg: colors.infoSoft, edge: palette.blue200 },
+  success: { fg: colors.success, bg: colors.successSoft, edge: '#a7f3d0' },
+  warning: { fg: colors.warning, bg: colors.warningSoft, edge: palette.amber200 },
+  danger: { fg: palette.red700, bg: colors.dangerSoft, edge: palette.red200 },
+  purple: { fg: '#6d28d9', bg: '#ede9fe', edge: '#ddd6fe' },
+  teal: { fg: palette.teal700, bg: '#ccfbf1', edge: '#99f6e4' },
+  neutral: { fg: colors.textSecondary, bg: colors.surfaceMuted, edge: colors.border },
+} as const;
+
+export type Tone = keyof typeof tones;
 
 // ─── Shape ─────────────────────────────────────────────────────────────────
 
 /**
- * `lg` is the default and carries 97 of ~174 uses. It came down from 16 to 10:
- * squarer than the old look, nowhere near the web client's zero. Zero radius
- * reads as deliberate on a web page and as unfinished on Android, where
- * Material's conventions are strong enough to fight — so the palette and the
- * type scale are shared with web, and the corner radius is not.
- *
- * `pill` is a deliberately absurd number rather than a computed half-height —
- * that is what the code already did, and it works at any element height.
- *
- * A tail of one-off values (1, 2, 3, 5, 13, 14, 18, 22, 24) is deliberately
- * left inline. They are mostly tiny decorative radii — progress bars, hairline
- * chips — and snapping them onto this scale would have changed the render,
- * which the extraction was not allowed to do. Fold them in when one of them
- * next needs to change.
+ * Zero, everywhere, as on web. The scale stays so the look can be changed in
+ * one place. `full` is for things that are circles by function: avatars, status
+ * dots, step markers, spinners.
  */
 export const radius = {
   none: 0,
-  xs: 4,
-  sm: 6,
-  md: 8,
-  lg: 10,
-  xl: 14,
-  xxl: 20,
-  pill: 160,
+  xs: 0,
+  sm: 0,
+  md: 0,
+  lg: 0,
+  xl: 0,
+  xxl: 0,
+  pill: 0,
+  full: 999,
 } as const;
 
 // ─── Type ──────────────────────────────────────────────────────────────────
 
 /**
- * The system font, deliberately. A bundled display face would cost an
- * `expo-font` dependency, a TTF in the bundle and a cold-start load state for
- * a handful of headings.
+ * `body` is everything a person reads; `display` is headings and figures.
+ * Both are compiled into the binary by the `expo-font` plugin in `app.json`, so
+ * there is no loading state, and a font change needs a new native build.
+ * Outfit has no rupee sign and Archivo does, so money belongs in `display`.
  */
+export const fonts = {
+  body: 'Outfit',
+  display: 'Archivo',
+} as const;
+
 export const type = {
   micro: 10,
   caption: 11,
@@ -277,36 +235,4 @@ export const spacing = {
   xxxl: 32,
 } as const;
 
-// ─── Depth ─────────────────────────────────────────────────────────────────
-
-/**
- * React Native needs both: iOS reads the `shadow*` properties, Android reads
- * `elevation` and ignores the rest. Spreading one of these gives both.
- */
-export const elevation = {
-  /** Cards and list rows — the app's default lift. */
-  card: {
-    shadowColor: colors.shadowAmbient,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  /** A sheet or modal above the page. */
-  raised: {
-    shadowColor: colors.shadowAmbient,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  /** A primary button, tinted in its own colour by the caller. */
-  action: {
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-} as const;
-
-export default { palette, colors, radius, type, spacing, elevation };
+export default { palette, colors, tones, radius, fonts, type, spacing };

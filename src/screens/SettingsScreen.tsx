@@ -1,19 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal
+  View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert,
+  KeyboardAvoidingView, Platform
 } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { useAuth } from '../context/AuthContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
 import { useGarage } from '../context/GarageContext';
 import { getGarage, updateGarage, getBranchStaff } from '../api/garageService';
-import ResponsiveScreen, { SHEET_MAX_WIDTH } from '../components/ResponsiveScreen';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import IconButton from '../components/IconButton';
+import IdentityPanel, { InkTag } from '../components/IdentityPanel';
+import InfoRow from '../components/InfoRow';
+import NavRow from '../components/NavRow';
+import ResponsiveScreen from '../components/ResponsiveScreen';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Field, ControlledField, ControlledPicker, PrimaryBtn } from '../components/FormControls';
-import BottomSheetPicker from '../components/BottomSheetPicker';
+import { ControlledField, ControlledPicker, PrimaryBtn } from '../components/FormControls';
 import { SkeletonRows } from '../components/Skeleton';
 import BottomSheet, { SheetActions } from '../components/BottomSheet';
 import { useCountries } from '../hooks/useCountries';
@@ -25,49 +31,9 @@ import {
   type BranchFormValues, type GarageSettingsFormValues, type GarageSettingsFormOutput,
 } from '../utils/validation';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts } from '../theme';
 
 type Props = RootStackScreenProps<'Settings'>;
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
-// ─── Reusable sub-components ──────────────────────────────────────────────────
-
-interface SectionCardProps {
-  title: string;
-  icon: IconName;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}
-
-function SectionCard({ title, icon, children, action }: SectionCardProps) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardHeaderLeft}>
-          <View style={styles.cardIcon}><Ionicons name={icon} size={18} color={colors.primary} /></View>
-          <Text style={styles.cardTitle}>{title}</Text>
-        </View>
-        {action}
-      </View>
-      <View style={styles.cardBody}>{children}</View>
-    </View>
-  );
-}
-
-interface InfoRowProps {
-  label: string;
-  value?: string | null;
-  last?: boolean;
-}
-
-function InfoRow({ label, value, last }: InfoRowProps) {
-  return (
-    <View style={[styles.infoRow, last && { borderBottomWidth: 0 }]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value || '—'}</Text>
-    </View>
-  );
-}
 
 interface AddBranchModalProps {
   visible: boolean;
@@ -242,13 +208,13 @@ function DeleteBranchModal({ visible, branch, otherBranches, onClose, onConfirm 
 }
 
 const deleteBranchStyles = StyleSheet.create({
-  warningText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20, marginBottom: 16 },
-  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.surfaceMuted },
-  choiceText: { fontSize: 14, fontWeight: '600', color: colors.textStrong, flex: 1 },
+  warningText: { fontSize: 14, lineHeight: 21, color: colors.textSecondary, marginBottom: 16 },
+  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border },
+  choiceText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   targetList: { paddingLeft: 30, gap: 4, marginBottom: 4 },
   targetRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   targetText: { fontSize: 14, color: colors.textSecondary },
-  footnote: { fontSize: 12, color: colors.textFaint, marginTop: 12, borderTopWidth: 1, borderTopColor: colors.surfaceMuted, paddingTop: 12 },
+  footnote: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
 });
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
@@ -260,6 +226,7 @@ export default function SettingsScreen({ navigation }: Props) {
   const [deleteBranchTarget, setDeleteBranchTarget] = useState<Garage | null>(null);
   const canEditGarage = hasRole('owner', 'admin');
   const isOwner = hasRole('owner');
+  const contactsVerified = !!user?.emailVerifiedAt && !!user?.phoneVerifiedAt;
   const [addBranchVisible, setAddBranchVisible] = useState(false);
 
   // Garage state
@@ -426,35 +393,33 @@ export default function SettingsScreen({ navigation }: Props) {
       <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
         {/* Profile Hero */}
-        <View style={styles.profileHero}>
-          <View style={styles.heroAvatar}>
-            <Text style={styles.heroAvatarText}>{user?.name?.charAt(0)?.toUpperCase() || '?'}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroName}>{user?.name}</Text>
-            <Text style={styles.heroEmail}>{user?.email}</Text>
-            <View style={styles.heroRoleBadge}>
-              <Text style={styles.heroRoleText}>{(user?.role && ROLE_LABEL[user.role]) || user?.role}</Text>
-            </View>
-          </View>
-          <View style={styles.garageChip}>
-            <Ionicons name="business-outline" size={12} color={colors.primary} />
-            <Text style={styles.garageChipText} numberOfLines={1}>{garage?.name || '...'}</Text>
-          </View>
-        </View>
+        <IdentityPanel
+          initial={user?.name?.charAt(0)?.toUpperCase() || '?'}
+          title={user?.name ?? ''}
+          subtitle={user?.email}
+          tags={
+            <>
+              <InkTag label={(user?.role && ROLE_LABEL[user.role]) || user?.role || ''} />
+              <InkTag label={garage?.name || '...'} accent />
+            </>
+          }
+        />
 
         {/* ── GARAGE INFORMATION ── */}
-        <SectionCard
+        <Card
           title="Garage Information"
           icon="business-outline"
           action={canEditGarage ? (
-            <TouchableOpacity style={styles.editToggleBtn} onPress={() => {
+            <Button
+              label={editingGarage ? 'Cancel' : 'Edit'}
+              icon={editingGarage ? 'close-outline' : 'pencil-outline'}
+              variant="secondary"
+              size="sm"
+              onPress={() => {
               if (editingGarage && garage) { populateGarageForm(garage); }
               setEditingGarage(e => !e);
-            }}>
-              <Ionicons name={editingGarage ? 'close-outline' : 'pencil-outline'} size={16} color={colors.primary} />
-              <Text style={styles.editToggleText}>{editingGarage ? 'Cancel' : 'Edit'}</Text>
-            </TouchableOpacity>
+              }}
+            />
           ) : null}
         >
           {garageLoading ? (
@@ -522,11 +487,11 @@ export default function SettingsScreen({ navigation }: Props) {
               <InfoRow label="Address" value={[garage?.address?.street, garage?.address?.city, garage?.address?.state, garage?.address?.pincode].filter(Boolean).join(', ')} last />
             </>
           )}
-        </SectionCard>
+        </Card>
 
         {/* ── MY BRANCHES (owners only) ── */}
         {isOwner && (
-          <SectionCard title="My Branches" icon="git-branch-outline">
+          <Card title="My Branches" icon="git-branch-outline">
             {garagesLoading ? (
               <ActivityIndicator color={colors.primary} style={{ paddingVertical: 20 }} />
             ) : garages.map(g => (
@@ -545,141 +510,47 @@ export default function SettingsScreen({ navigation }: Props) {
                   {g._id === activeGarageId && <Text style={styles.branchActiveLabel}>Active</Text>}
                 </TouchableOpacity>
                 {garages.length > 1 && (
-                  <TouchableOpacity onPress={() => setDeleteBranchTarget(g)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Ionicons name="trash-outline" size={18} color={colors.danger} />
-                  </TouchableOpacity>
+                  <IconButton icon="trash-outline" label={`Delete ${g.name}`} tone="danger" onPress={() => setDeleteBranchTarget(g)} />
                 )}
               </View>
             ))}
-            <TouchableOpacity style={styles.addBranchRow} onPress={() => setAddBranchVisible(true)}>
-              <Ionicons name="add-circle-outline" size={20} color={colors.primary} />
-              <Text style={styles.addBranchRowText}>Add Branch</Text>
-            </TouchableOpacity>
-          </SectionCard>
+            <Button label="Add Branch" icon="add" variant="secondary" onPress={() => setAddBranchVisible(true)} style={styles.addBranch} />
+          </Card>
         )}
 
-        {/* ── STAFF MANAGEMENT SHORTCUT ── */}
-        <TouchableOpacity style={styles.staffShortcut} activeOpacity={0.8} onPress={() => navigation.navigate('Staff')}>
-          <View style={styles.staffShortcutLeft}>
-            <View style={styles.staffShortcutIcon}><Ionicons name="people-outline" size={22} color={colors.primary} /></View>
-            <View>
-              <Text style={styles.staffShortcutTitle}>Staff Management</Text>
-              <Text style={styles.staffShortcutSub}>Add, edit and manage your team</Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.borderStrong} />
-        </TouchableOpacity>
-
-        {/* ── CONTACT VERIFICATION TILE (owners) ──
-            A tile only. The feature lives on ContactVerificationScreen — see
-            "Settings is a directory" in CLAUDE.md. */}
-        {hasRole('owner') && (() => {
-          const bothVerified = !!user?.emailVerifiedAt && !!user?.phoneVerifiedAt;
-          return (
-            <TouchableOpacity
-              style={styles.staffShortcut}
-              activeOpacity={0.8}
+        {/* Tiles only. Each feature lives on its own screen: see "Settings is a
+            directory" in CLAUDE.md. */}
+        <Card noPadding>
+          <NavRow icon="people-outline" title="Staff Management" subtitle="Add, edit and manage your team" onPress={() => navigation.navigate('Staff')} />
+          {isOwner && (
+            <NavRow
+              icon={contactsVerified ? 'shield-checkmark' : 'shield-checkmark-outline'}
+              tone={contactsVerified ? 'success' : 'default'}
+              title="Contact Verification"
+              subtitle={contactsVerified ? 'Email and phone verified' : 'Verify your email and phone number'}
               onPress={() => navigation.navigate('ContactVerification')}
               testID="verification-tile"
-            >
-              <View style={styles.staffShortcutLeft}>
-                <View style={styles.staffShortcutIcon}>
-                  <Ionicons name={bothVerified ? 'shield-checkmark' : 'shield-checkmark-outline'} size={22} color={bothVerified ? colors.success : colors.primary} />
-                </View>
-                <View>
-                  <Text style={styles.staffShortcutTitle}>Contact Verification</Text>
-                  <Text style={styles.staffShortcutSub}>
-                    {bothVerified ? 'Email and phone verified' : 'Verify your email and phone number'}
-                  </Text>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.borderStrong} />
-            </TouchableOpacity>
-          );
-        })()}
-
-        {/* ── PLANS TILE (owners and admins) ──
-            A tile only; the catalog and the coming-soon notice live on
-            PlansScreen. Purchasing is not offered anywhere in the app. */}
-        {hasRole('owner', 'admin') && (
-          <TouchableOpacity
-            style={styles.staffShortcut}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('Plans')}
-            testID="plans-tile"
-          >
-            <View style={styles.staffShortcutLeft}>
-              <View style={styles.staffShortcutIcon}>
-                <Ionicons name="card-outline" size={22} color={colors.primary} />
-              </View>
-              <View>
-                <Text style={styles.staffShortcutTitle}>Plans</Text>
-                <Text style={styles.staffShortcutSub}>Free plan - paid plans coming soon</Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.borderStrong} />
-          </TouchableOpacity>
-        )}
-
-        {/* ── MY PROFILE SHORTCUT ── */}
-        <TouchableOpacity style={styles.staffShortcut} activeOpacity={0.8} onPress={() => navigation.navigate('EditProfile')}>
-          <View style={styles.staffShortcutLeft}>
-            <View style={styles.staffShortcutIcon}><Ionicons name="person-outline" size={22} color={colors.primary} /></View>
-            <View>
-              <Text style={styles.staffShortcutTitle}>Edit My Profile</Text>
-              <Text style={styles.staffShortcutSub}>Update your name and phone number</Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.borderStrong} />
-        </TouchableOpacity>
-
-        {/* ── CHANGE PASSWORD SHORTCUT ── */}
-        <TouchableOpacity style={styles.staffShortcut} activeOpacity={0.8} onPress={() => navigation.navigate('ChangePassword')}>
-          <View style={styles.staffShortcutLeft}>
-            <View style={styles.staffShortcutIcon}><Ionicons name="lock-closed-outline" size={22} color={colors.primary} /></View>
-            <View>
-              <Text style={styles.staffShortcutTitle}>Change Password</Text>
-              <Text style={styles.staffShortcutSub}>Update your account password</Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.borderStrong} />
-        </TouchableOpacity>
-
-        {/* ── DELETE ACCOUNT TILE ──
-            A tile only; the confirmation and the deletion live on
-            DeleteAccountScreen (Settings is a directory). */}
-        <TouchableOpacity
-          style={styles.staffShortcut}
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate('DeleteAccount')}
-          testID="delete-account-tile"
-        >
-          <View style={styles.staffShortcutLeft}>
-            <View style={[styles.staffShortcutIcon, { backgroundColor: colors.dangerSoft }]}>
-              <Ionicons name="trash-outline" size={22} color={colors.danger} />
-            </View>
-            <View>
-              <Text style={styles.staffShortcutTitle}>Delete Account</Text>
-              <Text style={styles.staffShortcutSub}>
-                {hasRole('owner') ? 'Removes your garage and all its data' : 'Removes your login only'}
-              </Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.borderStrong} />
-        </TouchableOpacity>
-
-        {/* ── APP INFO ── */}
-        {/* <SectionCard title="App Info" icon="information-circle-outline">
-          <InfoRow label="App" value="GaragePulse" />
-          <InfoRow label="Version" value="1.0.0" />
-          <InfoRow label="Platform" value={Platform.OS === 'ios' ? 'iOS' : 'Android'} last />
-        </SectionCard> */}
+            />
+          )}
+          {/* The catalog lives on PlansScreen; purchasing is not offered anywhere in the app. */}
+          {canEditGarage && (
+            <NavRow icon="card-outline" title="Plans" subtitle="Free plan - paid plans coming soon" onPress={() => navigation.navigate('Plans')} testID="plans-tile" />
+          )}
+          <NavRow icon="person-outline" title="Edit My Profile" subtitle="Update your name and phone number" onPress={() => navigation.navigate('EditProfile')} />
+          <NavRow icon="lock-closed-outline" title="Change Password" subtitle="Update your account password" onPress={() => navigation.navigate('ChangePassword')} />
+          <NavRow
+            icon="trash-outline"
+            tone="danger"
+            title="Delete Account"
+            subtitle={isOwner ? 'Removes your garage and all its data' : 'Removes your login only'}
+            onPress={() => navigation.navigate('DeleteAccount')}
+            testID="delete-account-tile"
+            last
+          />
+        </Card>
 
         {/* Logout */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
-          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-          <Text style={styles.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+        <Button label="Log Out" icon="log-out-outline" variant="secondary" onPress={handleLogout} />
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -712,88 +583,19 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
 
-  // Hero
-  profileHero: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: colors.primary, borderRadius: radius.lg, padding: 20, marginBottom: 16,
-    shadowColor: colors.primary, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5,
-  },
-  heroAvatar: {
-    width: 56, height: 56, borderRadius: radius.xxl,
-    backgroundColor: 'rgba(255,255,255,0.22)', justifyContent: 'center', alignItems: 'center',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)',
-  },
-  heroAvatarText: { color: colors.textOnPrimary, fontSize: 24, fontWeight: 'bold' },
-  heroName: { fontSize: 17, fontWeight: 'bold', color: colors.textOnPrimary },
-  heroEmail: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
-  heroRoleBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 8, paddingVertical: 3,
-    borderRadius: radius.pill, alignSelf: 'flex-start', marginTop: 5,
-  },
-  heroRoleText: { color: colors.textOnPrimary, fontSize: 11, fontWeight: '600' },
-  garageChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 5,
-    borderRadius: radius.lg, maxWidth: 90,
-  },
-  garageChipText: { fontSize: 10, fontWeight: '700', color: colors.primary },
-
-  // Card
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-    overflow: 'hidden',
-  },
-  cardHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted,
-  },
-  cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cardIcon: { width: 32, height: 32, borderRadius: radius.lg, backgroundColor: colors.primarySoft, justifyContent: 'center', alignItems: 'center' },
-  cardTitle: { fontSize: 15, fontWeight: 'bold', color: colors.textPrimary },
-  cardBody: { padding: 16 },
-
-  editToggleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.lg, backgroundColor: colors.primarySoft },
-  editToggleText: { fontSize: 13, fontWeight: '600', color: colors.primary },
 
   // Branches
-  branchRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted,
+  branchRow: { 
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  branchRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  branchRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minHeight: 48 },
   branchRowText: { fontSize: 15, color: colors.textPrimary, fontWeight: '500' },
   branchActiveLabel: { fontSize: 12, fontWeight: '600', color: colors.primary },
-  addBranchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
-  addBranchRowText: { fontSize: 15, fontWeight: '600', color: colors.primary },
 
-  // Staff shortcut
-  staffShortcut: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
-  staffShortcutLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  staffShortcutIcon: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.primarySoft, justifyContent: 'center', alignItems: 'center' },
-  staffShortcutTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  staffShortcutSub: { fontSize: 12, color: colors.textFaint, marginTop: 2 },
+  addBranch: { marginTop: 16 },
 
   // Form
   row: { flexDirection: 'row' },
-  subLabel: { fontSize: 13, fontWeight: '700', color: colors.textMuted, marginBottom: 8, marginTop: 4 },
-
-  // Info display rows
-  infoRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.surfaceSunken,
-  },
-  infoLabel: { fontSize: 14, color: colors.textMuted },
-  infoValue: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, textAlign: 'right', flex: 1, marginLeft: 12 },
-
-  // Logout
-  logoutBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: palette.red100, borderRadius: radius.lg, padding: 16, marginTop: 4,
-  },
-  logoutText: { color: colors.danger, fontSize: 16, fontWeight: 'bold' },
+  subLabel: { fontFamily: fonts.display, fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 12, marginTop: 4 },
 });

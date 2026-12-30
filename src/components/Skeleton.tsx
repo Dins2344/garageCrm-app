@@ -13,7 +13,7 @@ import { colors, radius } from '../theme';
 interface SkeletonProps {
   width?: DimensionValue;
   height?: number;
-  /** Defaults to the app's small radius; pass `radius.pill` for a chip. */
+  /** Square by default; pass `radius.full` for an avatar. */
   borderRadius?: number;
   style?: object;
 }
@@ -66,10 +66,10 @@ export function SkeletonRows({ rows, testID }: { rows: number; testID?: string }
 
 const styles = StyleSheet.create({
   block: { backgroundColor: colors.surfaceSunken },
-  // 15 + 12 + 15 = 42, the height of an InfoRow (11 + ~20 line + 11).
+  // 16 + 12 + 16 = 44, the height of an InfoRow (12 + ~20 line + 12).
   row: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: colors.surfaceSunken
+    paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border
   }
 });
 

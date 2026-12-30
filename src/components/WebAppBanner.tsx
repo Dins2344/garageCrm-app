@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { openWebApp } from '../utils/webApp';
@@ -7,7 +8,7 @@ import { openWebApp } from '../utils/webApp';
 // SESSION_STORAGE_KEYS, and AuthContext importing a storage key from a
 // component was a layering inversion waiting to be missed.
 import { WEB_BANNER_DISMISSED_KEY } from '../utils/constants';
-import { colors, palette, radius } from '../theme';
+import { colors } from '../theme';
 
 
 /**
@@ -33,9 +34,7 @@ export default function WebAppBanner() {
   return (
     <View style={s.banner} testID="web-app-banner">
       <TouchableOpacity style={s.content} onPress={openWebApp} activeOpacity={0.8}>
-        <View style={s.iconWrap}>
-          <Ionicons name="globe-outline" size={20} color={colors.primary} />
-        </View>
+        <Ionicons name="globe-outline" size={22} color={colors.primary} />
         <View style={s.textWrap}>
           <Text style={s.title}>More on the web</Text>
           <Text style={s.subtitle}>Reports, bulk actions & more</Text>
@@ -56,15 +55,9 @@ export default function WebAppBanner() {
 }
 
 const s = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.infoSoft,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: palette.blue200,
-    marginBottom: 16,
-    paddingRight: 8,
+  banner: { 
+    flexDirection: 'row', alignItems: 'center', marginBottom: 16, paddingRight: 8,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
   content: {
     flex: 1,
@@ -73,27 +66,15 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 14,
   },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    backgroundColor: palette.blue100,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   textWrap: {
     flex: 1,
   },
   title: {
     fontSize: 14,
     fontWeight: '700',
-    color: palette.blue900,
+    color: colors.textPrimary,
   },
-  subtitle: {
-    fontSize: 12,
-    color: colors.primary,
-    marginTop: 1,
-  },
+  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
   closeBtn: {
     padding: 6,
   },

@@ -47,34 +47,34 @@ and this app must tolerate fields it does not know about.
 
 ## Everything visual comes from `src/theme.ts`
 
-There are **zero hex literals outside that file**. Colour, radius, spacing,
-type scale and elevation are all tokens:
+There are **zero hex literals outside that file**. Colour, spacing, type scale
+and fonts are all tokens:
 
 ```javascript
-import { colors, radius, spacing, type, elevation } from '../theme';
+import { colors, fonts, spacing, tones, type } from '../theme';
 ```
 
-The app runs the same **Service Counter** palette as the web client — warm
-bone grounds, ink for dark bands — but deliberately keeps a small corner
-radius (`radius.lg` = 10) and real Android elevation, where web is square and
-flat. Zero radius reads as deliberate on a web page and as unfinished against
-Material's conventions.
+The app runs the web client's **Service Counter** system (`DESIGN.md` in
+`garageCrm-fe`): square corners, no shadows, one-pixel rules, warm bone grounds
+and ink for dark bands. Mobile used to keep a small radius and Android
+elevation; that exception ended with the 2026 redesign. Do not bring it back on
+one screen.
 
-Three things that bite:
+Five things that bite:
 
 1. **`colors.border` divides; `colors.borderStrong` is a control edge.** An
    input bordered with `border` sits at ~1.2:1 against its ground — invisible.
    Anything operable uses `borderStrong`.
 2. **`colors.primary` (blue) is the in-app action; `colors.accent` (orange) is
-   the one action that completes a flow.** One `accent` per screen, at most.
-3. **Spread `elevation.card`, don't hand-write shadows.** iOS reads the
-   `shadow*` props and Android reads `elevation`; the preset carries both, and
-   a hand-written shadow usually forgets the Android half.
-
-The theme was extracted from 908 inlined literals in a refactor proved
-value-for-value against a snapshot, *then* the values were changed. Keeping
-those two steps apart is what made a 21-screen restyle one readable diff — do
-the same for the next one.
+   the one action that completes a flow**, and the active tab. One `accent` per
+   screen, at most. Text on orange is ink, never white: white is 2.8:1.
+3. **Import `Text` and `TextInput` from `components/Text`, not `react-native`.**
+   React Native has no global font, so the plain ones fall back to the system
+   face. ESLint rejects the wrong import.
+4. **Money and headings use `fonts.display`.** Outfit has no rupee sign, so an
+   amount in the body font shows the symbol from another typeface.
+5. **Fonts are compiled into the binary** by the `expo-font` plugin in
+   `app.json`. Changing them needs a new native build; a reload is not enough.
 
 ## Layering
 
@@ -96,11 +96,28 @@ write `<Modal animationType="slide">` with a `flex-end` overlay again.
 
 | Need | Use |
 | --- | --- |
+| Any text or text input | `Text`, `TextInput` from `components/Text` |
+| Any button with a label | `Button` (`accent`, `primary`, `success`, `secondary`, `ghost`, `danger`; has `loading`) |
+| Icon-only button in a row | `IconButton` |
+| The add button on a list | `Fab` (pad the list with `FAB_CLEARANCE`) |
+| Panel with an optional header | `Card` |
+| Status or category label | `Badge` (`status` picks the tone; `statusTone` is the only status-to-colour map) |
+| Filter options above a list | `Chip` in a `ChipRow` |
+| Two or three exclusive views | `Segmented` |
+| Search field | `SearchBox` |
+| Empty list or panel | `EmptyState` |
+| Coloured message panel | `Notice` |
+| Label and value line | `InfoRow` |
+| Row that opens a screen | `NavRow` inside `<Card noPadding>` |
+| Totals block | `SummaryPanel` |
+| Wizard progress | `Steps` |
+| Dark identity band on a detail screen | `IdentityPanel` (+ `InkTag`) |
+| Header on a screen with `headerShown: false` | `ScreenHeader` |
 | A wait with no button to spin | `useGlobalLoader().withLoader(fn, label)` |
 | Anything that slides up from the bottom | `BottomSheet` (+ `SheetActions` for a cancel/confirm footer) |
 | Dropdown / option list | `BottomSheetPicker` (supports `searchable`) |
 | Labelled text input | `Field` from `FormControls` |
-| Primary action button | `PrimaryBtn` from `FormControls` |
+| Form submit button | `PrimaryBtn` from `FormControls` |
 | Screen wrapper / max width | `ResponsiveScreen` |
 | Job status progression | `StatusStepper` |
 | Feature tour / swipeable slides | `FeatureCarousel` (content in `tourSlides.ts`) |
@@ -205,7 +222,7 @@ Play's pre-launch report already crawls every upload on real devices for free.
 ## Settings is a directory
 
 `SettingsScreen.tsx` is the index of the account: garage information, the
-branch list, and a column of **tiles** (`styles.staffShortcut`) that lead to
+branch list, and a column of **tiles** (`NavRow` in one `Card`) that lead to
 features — Staff, Edit Profile, Change Password, Contact Verification. Each of
 those features is its own screen on the root stack.
 
@@ -225,7 +242,7 @@ belong:
 
 The pattern, concretely: add the route to `types/navigation.ts` and
 `AppNavigator.tsx` with `headerShown: true`, put the feature in
-`screens/<Feature>Screen.tsx`, and add a `staffShortcut` tile on Settings whose
+`screens/<Feature>Screen.tsx`, and add a `NavRow` tile on Settings whose
 subtitle reflects state where there is state to reflect. `ContactVerification`
 is the reference: the tile reads `user.emailVerifiedAt` / `phoneVerifiedAt`
 from AuthContext, the screen owns `VerifyCodeSheet` and calls `refreshUser()`
@@ -353,7 +370,7 @@ Before pushing dependency changes: `npx -y npm@10 ci --dry-run`.
 | Topic | File |
 | --- | --- |
 | Project structure, layering, naming | `.claude/rules/01-architecture.md` |
-| Styling rules and shadow conventions | `.claude/rules/02-styling.md` |
+| Styling rules | `.claude/rules/02-styling.md` |
 | API services, navigation, screen patterns | `.claude/rules/03-data-and-navigation.md` |
 | Auth, style, constants, icons, reuse, anti-patterns | `.claude/rules/04-conventions.md` |
 | Platform notes, TypeScript, testing, performance | `.claude/rules/05-platform-and-testing.md` |

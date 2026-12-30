@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { formatMoney } from '../utils/format';
 import {
-  View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
-  ActivityIndicator, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert,
-  KeyboardTypeOptions, ListRenderItem
+  View, StyleSheet, FlatList, ActivityIndicator, Alert, KeyboardTypeOptions, ListRenderItem
 } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { useForm, useController, type Control, type FieldValues, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getCustomers, createCustomer, updateCustomer, deleteCustomer } from '../api/customerService';
@@ -19,12 +18,16 @@ import { useAuth } from '../context/AuthContext';
 import { useGarage } from '../context/GarageContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
 import { useDebounce } from '../hooks/useDebounce';
-import ResponsiveScreen, { SHEET_MAX_WIDTH } from '../components/ResponsiveScreen';
+import EmptyState from '../components/EmptyState';
+import Fab, { FAB_CLEARANCE } from '../components/Fab';
+import IconButton from '../components/IconButton';
+import SearchBox from '../components/SearchBox';
+import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { Customer } from '../types/models';
 import { customerSchema, type CustomerFormValues } from '../utils/validation';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 type Props = RootStackScreenProps<'Customers'>;
 
@@ -58,7 +61,7 @@ function F<T extends FieldValues>({ control, name, label, placeholder, keyboard,
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
       {multiline ? (
-        <TextInput accessibilityLabel={label} style={[s.input, invalid && s.inputError, { height: 72, textAlignVertical: 'top' }]} value={value}
+        <TextInput accessibilityLabel={label} style={[s.input, invalid && s.inputError, s.textArea]} value={value}
           onChangeText={field.onChange} onBlur={field.onBlur}
           placeholder={placeholder} placeholderTextColor={colors.textFaint} multiline />
       ) : (
@@ -252,7 +255,8 @@ export default function CustomersScreen({ navigation }: Props) {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={s.customerName}>{c.name}</Text>
-          <Text style={s.customerSub}>{c.phone}{c.email ? `, ${c.email}` : ''}</Text>
+          <Text style={s.customerSub}>{c.phone}</Text>
+          {c.email ? <Text style={s.customerSub} numberOfLines={1}>{c.email}</Text> : null}
         </View>
         <Text style={s.spentText}>{formatMoney(c.totalSpent, locale)}</Text>
       </View>
@@ -261,13 +265,9 @@ export default function CustomersScreen({ navigation }: Props) {
         {c.address?.city ? <View style={s.metaChip}><Ionicons name="location-outline" size={13} color={colors.textMuted} /><Text style={s.metaChipText}>{c.address.city}</Text></View> : null}
         {canManage && (
           <View style={s.actions}>
-            <TouchableOpacity style={s.actionBtn} onPress={() => { setEditing(c); setModalVisible(true); }}>
-              <Ionicons name="pencil-outline" size={15} color={colors.primary} />
-            </TouchableOpacity>
+            <IconButton icon="pencil-outline" label="Edit customer" onPress={() => { setEditing(c); setModalVisible(true); }} />
             {canDelete && (
-              <TouchableOpacity style={[s.actionBtn, { backgroundColor: palette.red100 }]} onPress={() => handleDelete(c)}>
-                <Ionicons name="trash-outline" size={15} color={colors.danger} />
-              </TouchableOpacity>
+              <IconButton icon="trash-outline" label="Delete customer" tone="danger" onPress={() => handleDelete(c)} />
             )}
           </View>
         )}
@@ -281,12 +281,7 @@ export default function CustomersScreen({ navigation }: Props) {
   return (
     <ResponsiveScreen>
     <View style={s.container}>
-      <View style={s.searchBox}>
-        <Ionicons name="search" size={20} color={colors.textFaint} style={{ marginRight: 8 }} />
-        <TextInput style={s.searchInput} placeholder="Search by name or phone..." value={search}
-          onChangeText={setSearch} placeholderTextColor={colors.textFaint} />
-        {search ? <TouchableOpacity onPress={() => setSearch('')}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></TouchableOpacity> : null}
-      </View>
+      <SearchBox containerStyle={s.searchBox} placeholder="Search by name or phone..." value={search} onChangeText={setSearch} />
 
       {loading ? (
         <View style={s.loading}><ActivityIndicator size="large" color={colors.primary} /></View>
@@ -297,24 +292,13 @@ export default function CustomersScreen({ navigation }: Props) {
           onEndReached={() => { if (hasMore.current && !inFlight.current) fetchCustomers(page + 1); }}
           onEndReachedThreshold={0.5}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Ionicons name="people-outline" size={52} color={colors.border} />
-              <Text style={s.emptyTitle}>No Customers Found</Text>
-              <Text style={s.emptySub}>{search ? 'Try a different search' : 'Add your first customer'}</Text>
-            </View>
+            <EmptyState icon="people-outline" title="No Customers Found" message={search ? 'Try a different search' : 'Add your first customer'} />
           }
         />
       )}
 
       {canManage && (
-        <TouchableOpacity
-          style={s.fab}
-          onPress={() => { setEditing(null); setModalVisible(true); }}
-          testID="add-customer-fab"
-          accessibilityLabel="Add customer"
-        >
-          <Ionicons name="add" size={28} color={colors.textOnPrimary} />
-        </TouchableOpacity>
+        <Fab label="Add customer" onPress={() => { setEditing(null); setModalVisible(true); }} testID="add-customer-fab" />
       )}
 
       <CustomerModal visible={modalVisible} onClose={() => setModalVisible(false)} onSave={handleSave} editing={editing} />
@@ -325,30 +309,28 @@ export default function CustomersScreen({ navigation }: Props) {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, margin: 16, marginBottom: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 12 },
-  searchInput: { flex: 1, height: 44, fontSize: 15, color: colors.textStrong },
-  list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 100 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginBottom: 10, shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  avatarWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primarySoft, justifyContent: 'center', alignItems: 'center' },
-  avatarText: { fontSize: 18, fontWeight: 'bold', color: colors.primary },
-  customerName: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  customerSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  spentText: { fontSize: 15, fontWeight: 'bold', color: colors.success },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  searchBox: { margin: 16, marginBottom: 12 },
+  list: { paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  avatarWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: colors.surfaceSunken },
+  avatarText: { fontFamily: fonts.display, fontSize: 18, fontWeight: '700', color: colors.textSecondary },
+  customerName: { fontFamily: fonts.display, fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
+  customerSub: { fontSize: 14, color: colors.textMuted, marginTop: 1 },
+  spentText: { fontFamily: fonts.display, fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  cardFooter: { 
+    flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, minHeight: 48, paddingLeft: 14, paddingRight: 6,
+    borderTopWidth: 1, borderTopColor: colors.border,
+  },
   metaChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceMuted, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },
   metaChipText: { fontSize: 12, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
-  actionBtn: { width: 30, height: 30, borderRadius: radius.lg, backgroundColor: colors.primarySoft, justifyContent: 'center', alignItems: 'center' },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  empty: { alignItems: 'center', marginTop: 60, gap: 8 },
-  emptyTitle: { fontSize: 17, fontWeight: 'bold', color: colors.textSecondary },
-  emptySub: { fontSize: 13, color: colors.textFaint },
-  fab: { position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: radius.xxl, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', shadowColor: colors.primary, shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  field: { marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
-  input: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 12, height: 44, fontSize: 15, color: colors.textStrong },
+  field: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  input: { height: 48, paddingHorizontal: 14, fontSize: 15, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
+  textArea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
   inputError: { borderColor: colors.danger },
-  fieldError: { fontSize: 12, color: colors.danger, marginTop: 5 },
+  fieldError: { fontSize: 13, color: colors.danger, marginTop: 5 },
   row: { flexDirection: 'row' },
 });

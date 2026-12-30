@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text } from '../components/Text';
 import Toast from 'react-native-toast-message';
 import { useAuth } from '../context/AuthContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
 import { deleteAccount } from '../api/authService';
+import Button from '../components/Button';
+import Notice from '../components/Notice';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import { Field } from '../components/FormControls';
 import { getErrorMessage } from '../utils/errors';
 import type { RootStackScreenProps } from '../types/navigation';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 type Props = RootStackScreenProps<'DeleteAccount'>;
 
@@ -62,17 +64,16 @@ export default function DeleteAccountScreen(_props: Props) {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ResponsiveScreen>
         <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.warning} testID="delete-account-warning">
-            <Ionicons name="warning-outline" size={22} color={colors.danger} />
-            <View style={styles.warningBody}>
-              <Text style={styles.warningTitle}>This cannot be undone</Text>
-              <Text style={styles.warningText}>
-                {isOwner
-                  ? 'Every branch you own will be deleted along with its staff logins, customers, vehicles, job cards, invoices and reminders. Download any invoices you need first.'
-                  : 'Your login will be removed. The garage keeps its records, including job cards you worked on.'}
-              </Text>
-            </View>
-          </View>
+          <Notice
+            tone="danger"
+            icon="warning-outline"
+            title="This cannot be undone"
+            message={isOwner
+              ? 'Every branch you own will be deleted along with its staff logins, customers, vehicles, job cards, invoices and reminders. Download any invoices you need first.'
+              : 'Your login will be removed. The garage keeps its records, including job cards you worked on.'}
+            style={styles.warning}
+            testID="delete-account-warning"
+          />
 
           <View style={styles.card}>
             <Text style={styles.account}>{user?.name}</Text>
@@ -90,18 +91,7 @@ export default function DeleteAccountScreen(_props: Props) {
               required
               testID="delete-account-password"
             />
-            <TouchableOpacity
-              style={[styles.deleteBtn, !password && styles.deleteBtnDisabled]}
-              onPress={confirm}
-              disabled={!password}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !password }}
-              testID="delete-account-button"
-            >
-              <Ionicons name="trash-outline" size={18} color={colors.textOnPrimary} />
-              <Text style={styles.deleteBtnText}>Delete my account</Text>
-            </TouchableOpacity>
+            <Button label="Delete my account" icon="trash-outline" variant="danger" onPress={confirm} disabled={!password} testID="delete-account-button" />
           </View>
         </ScrollView>
       </ResponsiveScreen>
@@ -112,25 +102,11 @@ export default function DeleteAccountScreen(_props: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
-  warning: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
-    backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger,
-    borderRadius: radius.lg, padding: 14, marginBottom: 16
-  },
-  warningBody: { flex: 1 },
-  warningTitle: { fontSize: 14, fontWeight: '700', color: palette.red700 },
-  warningText: { fontSize: 13, color: palette.red700, lineHeight: 18, marginTop: 2 },
+  warning: { marginBottom: 16 },
   card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16,
   },
-  account: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  accountSub: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.surfaceMuted, marginVertical: 14 },
-  deleteBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.danger, borderRadius: radius.md, paddingVertical: 13, marginTop: 4
-  },
-  deleteBtnDisabled: { opacity: 0.5 },
-  deleteBtnText: { fontSize: 15, fontWeight: '700', color: colors.textOnPrimary }
+  account: { fontFamily: fonts.display, fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  accountSub: { fontSize: 14, color: colors.textMuted },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
 });

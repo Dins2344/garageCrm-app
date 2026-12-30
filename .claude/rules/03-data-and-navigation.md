@@ -91,7 +91,7 @@ replay entry point reached from More.
 - Main tab screens: `Dashboard`, `JobCards`, `Customers`, `More`
 - All other screens are stack navigators pushed on top of `MainTabs`
 - Tab bar uses Ionicons from `@expo/vector-icons`
-- Active tab color: `#3b5ff8` (primary), inactive: `gray`
+- Tab bar is `FloatingTabBar`: an ink band, active tab on `colors.accent`
 - Navigation params should pass minimal data (preferably just `id`):
 
 ```javascript
@@ -115,7 +115,7 @@ navigation.navigate('JobCardDetail', { jobCard: entireJobCardObject });
 
 `SettingsScreen` is a directory. A feature reached from it — profile, password,
 staff, contact verification — is its own stack screen with a header, and
-Settings shows a `staffShortcut` tile that navigates there and, where useful,
+Settings shows a `NavRow` tile that navigates there and, where useful,
 summarises state in its subtitle. Do not add a feature's form, sheet or state
 to `SettingsScreen.tsx`; see "Settings is a directory" in `CLAUDE.md`.
 
@@ -125,7 +125,8 @@ to `SettingsScreen.tsx`; see "Settings is a directory" in `CLAUDE.md`.
 
 ```javascript
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { Text } from '../components/Text';
 import { getItems } from '../api/itemService';
 import Toast from 'react-native-toast-message';
 
@@ -158,7 +159,7 @@ export default function ItemsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3b5ff8" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }

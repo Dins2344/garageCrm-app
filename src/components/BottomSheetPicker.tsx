@@ -1,7 +1,9 @@
 import React, { useState, ComponentProps } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet from './BottomSheet';
+import SearchBox from './SearchBox';
 import { colors, radius } from '../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -64,11 +66,11 @@ export default function BottomSheetPicker({
         style={[styles.trigger, disabled && styles.triggerDisabled]}
         onPress={() => !disabled && openSheet()}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !!disabled, expanded: open }}
       >
         {selected?.icon ? (
-          <View style={[styles.optIcon, { backgroundColor: (selected.color || colors.primary) + '18' }]}>
-            <Ionicons name={selected.icon} size={16} color={selected.color || colors.primary} />
-          </View>
+          <Ionicons name={selected.icon} size={18} color={selected.color || colors.primary} />
         ) : null}
 
         {selected?.color && !selected.icon ? (
@@ -90,17 +92,13 @@ export default function BottomSheetPicker({
         bodyStyle={styles.list}
       >
         {searchable ? (
-          <View style={styles.searchRow}>
-            <Ionicons name="search" size={16} color={colors.textFaint} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search..."
-              placeholderTextColor={colors.textFaint}
-              autoFocus
-            />
-          </View>
+          <SearchBox
+            containerStyle={styles.searchRow}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search..."
+            autoFocus
+          />
         ) : null}
 
         {filtered.map(opt => {
@@ -113,9 +111,7 @@ export default function BottomSheetPicker({
               activeOpacity={0.6}
             >
               {opt.icon ? (
-                <View style={[styles.optIcon, { backgroundColor: (opt.color || colors.primary) + '18' }]}>
-                  <Ionicons name={opt.icon} size={16} color={opt.color || colors.primary} />
-                </View>
+                <Ionicons name={opt.icon} size={18} color={opt.color || colors.primary} />
               ) : opt.color ? (
                 <View style={[styles.dot, { backgroundColor: opt.color }]} />
               ) : null}
@@ -125,7 +121,7 @@ export default function BottomSheetPicker({
               </Text>
 
               {isSelected && (
-                <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                <Ionicons name="checkmark" size={20} color={colors.primary} />
               )}
             </TouchableOpacity>
           );
@@ -140,41 +136,26 @@ export default function BottomSheetPicker({
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: 2 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
 
-  trigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingHorizontal: 14,
-    height: 48,
-    gap: 10,
+  trigger: { 
+    flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 14,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
   },
   triggerDisabled: { opacity: 0.5 },
-  triggerText: { flex: 1, fontSize: 15, color: colors.textStrong, fontWeight: '500' },
-  placeholder: { color: colors.textFaint, fontWeight: '400' },
+  triggerText: { flex: 1, fontSize: 15, color: colors.textPrimary },
+  placeholder: { color: colors.textFaint },
 
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  optIcon: { width: 30, height: 30, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: radius.full },
 
-  searchRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    marginHorizontal: 8, marginBottom: 12, backgroundColor: colors.surfaceSunken,
-    borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.sm,
-    paddingHorizontal: 12, height: 44,
+  searchRow: { marginHorizontal: 20, marginBottom: 12 },
+
+  list: { paddingHorizontal: 0, paddingTop: 12, paddingBottom: 40 },
+  option: { 
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 12, paddingHorizontal: 20,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  searchInput: { flex: 1, fontSize: 15, color: colors.textStrong },
-
-  list: { paddingHorizontal: 8, paddingTop: 12, paddingBottom: 40 },
-  option: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingVertical: 14, paddingHorizontal: 12,
-    borderRadius: radius.sm, marginVertical: 1,
-  },
-  optionSelected: { backgroundColor: colors.primarySoftAlt },
+  optionSelected: { backgroundColor: colors.surfaceMuted },
   optLabel: { flex: 1, fontSize: 15, color: colors.textSecondary, fontWeight: '500' },
   optLabelSelected: { color: colors.primary, fontWeight: '700' },
   emptyText: { textAlign: 'center', color: colors.textFaint, marginTop: 32, fontSize: 14 },
