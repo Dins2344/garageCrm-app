@@ -35,6 +35,21 @@ export default defineConfig([
     },
   },
   {
+    // React Native has no global font. Text drawn straight from `react-native`
+    // falls back to the system face, so the app's own wrapper is the only way in.
+    files: ['src/**/*.tsx', 'App.tsx'],
+    ignores: ['src/components/Text.tsx', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: 'react-native',
+          importNames: ['Text', 'TextInput'],
+          message: 'Import it from components/Text, which carries the app font.',
+        }],
+      }],
+    },
+  },
+  {
     // jest.mock(() => require(...)) factories must be self-contained — they
     // can't reference a top-level `import` due to Jest's hoisting, so
     // require() is the idiomatic form here.

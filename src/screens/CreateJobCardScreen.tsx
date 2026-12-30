@@ -2,10 +2,10 @@ import React, { useState, useEffect, ComponentProps } from 'react';
 import { useGarage } from '../context/GarageContext';
 import { formatDate as fmtDate } from '../utils/format';
 import {
-  View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform, KeyboardTypeOptions,
-  SafeAreaView, StatusBar
+  View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform,
+  KeyboardTypeOptions
 } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet from '../components/BottomSheet';
 import Toast from 'react-native-toast-message';
@@ -15,31 +15,23 @@ import { getMechanics, getAdvisors } from '../api/userService';
 import { createJobCard } from '../api/jobCardService';
 import BottomSheetPicker from '../components/BottomSheetPicker';
 import CalendarModal from '../components/CalendarModal';
-import ResponsiveScreen, { SHEET_MAX_WIDTH } from '../components/ResponsiveScreen';
+import Badge from '../components/Badge';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import IconButton from '../components/IconButton';
+import ScreenHeader from '../components/ScreenHeader';
+import SearchBox from '../components/SearchBox';
+import Segmented from '../components/Segmented';
+import Steps from '../components/Steps';
+import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { Customer, Vehicle, User, FuelType, ServiceType, ComplaintPriority } from '../types/models';
 import { customerSchema, vehicleSchema } from '../utils/validation';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, type Tone, tones } from '../theme';
 
 type Props = RootStackScreenProps<'CreateJobCard'>;
 type IconName = ComponentProps<typeof Ionicons>['name'];
-
-/**
- * Section heading with a leading icon.
- *
- * These headings used to prefix the text with an emoji. Emoji render from the
- * platform font, so they changed appearance between Android versions and sat
- * inconsistently next to the Ionicons used everywhere else in the app.
- */
-function CardTitle({ icon, children }: { icon: IconName; children: React.ReactNode }) {
-  return (
-    <View style={s.cardTitleRow}>
-      <Ionicons name={icon} size={16} color={colors.primary} />
-      <Text style={s.cardTitle}>{children}</Text>
-    </View>
-  );
-}
 
 // ─── Search + Select Modal ────────────────────────────────────────────────────
 interface SearchModalProps<T extends { _id: string }> {
@@ -57,10 +49,7 @@ function SearchModal<T extends { _id: string }>({ visible, onClose, title, items
   const filtered = items.filter(i => searchKeys.some(k => String(i[k] || '').toLowerCase().includes(q.toLowerCase())));
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} maxHeight="80%" bodyStyle={ms.list}>
-      <View style={ms.searchRow}>
-        <Ionicons name="search" size={16} color={colors.textFaint} />
-        <TextInput style={ms.searchInput} value={q} onChangeText={setQ} placeholder="Search..." placeholderTextColor={colors.textFaint} autoFocus />
-      </View>
+      <SearchBox containerStyle={ms.searchRow} value={q} onChangeText={setQ} placeholder="Search..." autoFocus />
       {filtered.slice(0, 50).map(item => (
         <TouchableOpacity key={item._id} style={ms.option} onPress={() => { onSelect(item); onClose(); setQ(''); }}>
           {renderItem(item)}
@@ -72,11 +61,10 @@ function SearchModal<T extends { _id: string }>({ visible, onClose, title, items
 }
 
 const ms = StyleSheet.create({
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 12, height: 44 },
-  searchInput: { flex: 1, fontSize: 15, color: colors.textStrong },
-  list: { padding: 16, paddingBottom: 32 },
-  option: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.surfaceSunken },
-  empty: { textAlign: 'center', color: colors.textFaint, marginTop: 32, fontSize: 14 },
+  searchRow: { marginBottom: 8 },
+  list: { padding: 20, paddingBottom: 32 },
+  option: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
+  empty: { textAlign: 'center', color: colors.textMuted, marginTop: 32, fontSize: 14 },
 });
 
 // ─── Shared form field ────────────────────────────────────────────────────────
@@ -107,41 +95,17 @@ interface SelectedCardProps {
   title: string;
   subtitle?: string;
   onClear: () => void;
-  color?: string;
 }
 
-function SelectedCard({ icon, title, subtitle, onClear, color = colors.primary }: SelectedCardProps) {
+function SelectedCard({ icon, title, subtitle, onClear }: SelectedCardProps) {
   return (
-    <View style={[s.selectedCard, { borderColor: `${color}30` }]}>
-      <View style={[s.selectedIcon, { backgroundColor: `${color}15` }]}>
-        <Ionicons name={icon} size={20} color={color} />
-      </View>
+    <View style={s.selectedCard}>
+      <Ionicons name={icon} size={22} color={colors.primary} />
       <View style={{ flex: 1 }}>
         <Text style={s.selectedTitle}>{title}</Text>
         {subtitle ? <Text style={s.selectedSub}>{subtitle}</Text> : null}
       </View>
-      <TouchableOpacity onPress={onClear} style={s.clearBtn}>
-        <Ionicons name="close-circle" size={20} color={colors.textFaint} />
-      </TouchableOpacity>
-    </View>
-  );
-}
-
-// ─── Tab toggle: Existing / New ───────────────────────────────────────────────
-interface TabToggleProps {
-  value: number;
-  onChange: (i: number) => void;
-  labels: string[];
-}
-
-function TabToggle({ value, onChange, labels }: TabToggleProps) {
-  return (
-    <View style={s.tabs}>
-      {labels.map((l, i) => (
-        <TouchableOpacity key={i} style={[s.tab, value === i && s.tabActive]} onPress={() => onChange(i)}>
-          <Text style={[s.tabText, value === i && s.tabTextActive]}>{l}</Text>
-        </TouchableOpacity>
-      ))}
+      <IconButton icon="close" label={`Clear ${title}`} onPress={onClear} />
     </View>
   );
 }
@@ -224,11 +188,11 @@ export default function CreateJobCardScreen({ navigation }: Props) {
       return updated;
     });
 
-  const PRIORITY_OPTIONS: { value: ComplaintPriority; label: string; color: string }[] = [
-    { value: 'low',    label: 'Low',    color: colors.success },
-    { value: 'medium', label: 'Medium', color: colors.warning },
-    { value: 'high',   label: 'High',   color: colors.danger },
-    { value: 'urgent', label: 'Urgent', color: palette.violet600 },
+  const PRIORITY_OPTIONS: { value: ComplaintPriority; label: string; tone: Tone }[] = [
+    { value: 'low',    label: 'Low',    tone: 'success' },
+    { value: 'medium', label: 'Medium', tone: 'warning' },
+    { value: 'high',   label: 'High',   tone: 'danger' },
+    { value: 'urgent', label: 'Urgent', tone: 'purple' },
   ];
 
   // ── Step validation ──
@@ -339,51 +303,23 @@ export default function CreateJobCardScreen({ navigation }: Props) {
     } finally { setLoading(false); }
   };
 
-  const header = (
-    <View style={s.headerInner}>
-      <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
-        <Ionicons name="close" size={24} color={colors.textPrimary} />
-      </TouchableOpacity>
-      <Text style={s.headerTitle}>New Job Card</Text>
-      <View style={{ width: 32 }} />
-    </View>
-  );
-
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ResponsiveScreen>
       <View style={s.container}>
-        {/* Header — SafeAreaView handles the top inset natively on iOS;
-            Android's SafeAreaView is a no-op, so it gets the status bar
-            height added manually. Same pattern as InvoiceViewerScreen. */}
-        {Platform.OS === 'ios' ? (
-          <SafeAreaView style={s.safeHeader}>{header}</SafeAreaView>
-        ) : (
-          <View style={s.header}>{header}</View>
-        )}
-
-        {/* Step Pills */}
-        <View style={s.stepRow}>
-          {['Customer & Vehicle', 'Work Details'].map((l, i) => (
-            <View key={i} style={s.stepWrap}>
-              <View style={[s.stepDot, step > i + 1 ? s.stepDone : step === i + 1 ? s.stepActive : s.stepPending]}>
-                {step > i + 1
-                  ? <Ionicons name="checkmark" size={13} color={colors.textOnPrimary} />
-                  : <Text style={s.stepNum}>{i + 1}</Text>}
-              </View>
-              <Text style={[s.stepLabel, step === i + 1 && { color: colors.primary }]}>{l}</Text>
-              {i === 0 && <View style={[s.stepLine, step > 1 && { backgroundColor: colors.primary }]} />}
-            </View>
-          ))}
+        <ScreenHeader title="New Job Card" backIcon="close" onBack={() => navigation.goBack()} />
+        <View style={s.steps}>
+          <Steps labels={['Customer & Vehicle', 'Work Details']} current={step} />
         </View>
 
         <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled">
           {step === 1 ? (
             <>
               {/* ── CUSTOMER ── */}
-              <View style={s.card}>
-                <CardTitle icon="person-outline">Customer</CardTitle>
-                <TabToggle value={custTab} onChange={t => { setCustTab(t); setSelCustomer(null); }} labels={['Existing Customer', 'New Customer']} />
+              <Card title="Customer" icon="person-outline">
+                <View style={s.toggle}>
+                  <Segmented value={custTab} onChange={t => { setCustTab(t); setSelCustomer(null); }} options={[{ value: 0, label: 'Existing Customer' }, { value: 1, label: 'New Customer' }]} />
+                </View>
 
                 {custTab === 0 ? (
                   selCustomer ? (
@@ -403,16 +339,17 @@ export default function CreateJobCardScreen({ navigation }: Props) {
                     <F label="City" value={newCustCity} onChange={setNewCustCity} placeholder="City (optional)" />
                   </>
                 )}
-              </View>
+              </Card>
 
               {/* ── VEHICLE ── */}
-              <View style={s.card}>
-                <CardTitle icon="car-outline">Vehicle</CardTitle>
-                <TabToggle value={vehTab} onChange={t => { setVehTab(t); setSelVehicle(null); }} labels={['Existing Vehicle', 'New Vehicle']} />
+              <Card title="Vehicle" icon="car-outline">
+                <View style={s.toggle}>
+                  <Segmented value={vehTab} onChange={t => { setVehTab(t); setSelVehicle(null); }} options={[{ value: 0, label: 'Existing Vehicle' }, { value: 1, label: 'New Vehicle' }]} />
+                </View>
 
                 {vehTab === 0 ? (
                   selVehicle ? (
-                    <SelectedCard icon="car-sport" title={selVehicle.licensePlate} subtitle={`${selVehicle.make} ${selVehicle.model}`} onClear={() => setSelVehicle(null)} color={colors.success} />
+                    <SelectedCard icon="car-sport" title={selVehicle.licensePlate} subtitle={`${selVehicle.make} ${selVehicle.model}`} onClear={() => setSelVehicle(null)} />
                   ) : (
                     <TouchableOpacity style={s.selectBtn} onPress={() => setShowVehModal(true)}>
                       <Ionicons name="search" size={18} color={colors.primary} />
@@ -449,19 +386,15 @@ export default function CreateJobCardScreen({ navigation }: Props) {
                     </View>
                   </>
                 )}
-              </View>
+              </Card>
 
               {stepError ? <Text style={s.stepError}>{stepError}</Text> : null}
-              <TouchableOpacity style={s.primaryBtn} onPress={handleNext} activeOpacity={0.85}>
-                <Text style={s.primaryBtnText}>Next: Work Details</Text>
-                <Ionicons name="arrow-forward" size={18} color={colors.textOnPrimary} />
-              </TouchableOpacity>
+              <Button label="Next: Work Details" iconRight="arrow-forward" onPress={handleNext} />
             </>
           ) : (
             <>
               {/* ── WORK DETAILS ── */}
-              <View style={s.card}>
-                <CardTitle icon="construct-outline">Service Details</CardTitle>
+              <Card title="Service Details" icon="construct-outline">
 
                 <BottomSheetPicker
                   label="Service Type"
@@ -477,7 +410,7 @@ export default function CreateJobCardScreen({ navigation }: Props) {
 
                 <View style={{ height: 14 }} />
                 <BottomSheetPicker
-                  label="Service Advisor *"
+                  label="Service Advisor"
                   required
                   searchable
                   placeholder="Select advisor..."
@@ -536,7 +469,7 @@ export default function CreateJobCardScreen({ navigation }: Props) {
                     </TouchableOpacity>
                   </View>
                 </View>
-              </View>
+              </Card>
 
               {/* ── Custom Date Picker Modal ── */}
               <CalendarModal
@@ -548,14 +481,11 @@ export default function CreateJobCardScreen({ navigation }: Props) {
               />
 
               {/* ── COMPLAINTS ── */}
-              <View style={s.card}>
-                <View style={s.complaintHeader}>
-                  <CardTitle icon="alert-circle-outline">Customer Complaints *</CardTitle>
-                  <TouchableOpacity style={s.addComplaintBtn} onPress={addComplaint}>
-                    <Ionicons name="add" size={16} color={colors.primary} />
-                    <Text style={s.addComplaintText}>Add</Text>
-                  </TouchableOpacity>
-                </View>
+              <Card
+                title="Customer Complaints *"
+                icon="alert-circle-outline"
+                action={<Button label="Add" icon="add" variant="secondary" size="sm" onPress={addComplaint} />}
+              >
 
                 {complaints.map((c, i) => {
                   const cfg = PRIORITY_OPTIONS.find(p => p.value === c.priority) || PRIORITY_OPTIONS[1];
@@ -565,24 +495,27 @@ export default function CreateJobCardScreen({ navigation }: Props) {
                         <Text style={s.complaintNum}>#{i + 1}</Text>
                         {/* Priority cycle button */}
                         <TouchableOpacity
-                          style={[s.priorityBadge, { backgroundColor: `${cfg.color}18`, borderColor: `${cfg.color}40` }]}
+                          style={s.priorityBtn}
                           onPress={() => {
                             const idx = PRIORITY_OPTIONS.findIndex(p => p.value === c.priority);
                             const next = PRIORITY_OPTIONS[(idx + 1) % PRIORITY_OPTIONS.length];
                             updateComplaint(i, 'priority', next.value);
                           }}
+                          hitSlop={10}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Priority: ${cfg.label}. Tap to change`}
                         >
-                          <Text style={[s.priorityText, { color: cfg.color }]}>{cfg.label}</Text>
-                          <Ionicons name="swap-horizontal" size={12} color={cfg.color} />
+                          <Badge label={cfg.label} tone={cfg.tone} />
+                          <Ionicons name="swap-horizontal" size={14} color={colors.textMuted} />
                         </TouchableOpacity>
                         {complaints.length > 1 && (
-                          <TouchableOpacity onPress={() => removeComplaint(i)} style={s.removeComplaintBtn}>
-                            <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                          </TouchableOpacity>
+                          <View style={s.removeComplaint}>
+                            <IconButton icon="trash-outline" label={`Remove complaint ${i + 1}`} tone="danger" onPress={() => removeComplaint(i)} />
+                          </View>
                         )}
                       </View>
                       <TextInput
-                        style={[s.input, { height: 72, textAlignVertical: 'top', marginTop: 8 }]}
+                        style={[s.input, s.textArea]}
                         value={c.description}
                         onChangeText={v => updateComplaint(i, 'description', v)}
                         multiline
@@ -592,24 +525,22 @@ export default function CreateJobCardScreen({ navigation }: Props) {
                     </View>
                   );
                 })}
-              </View>
+              </Card>
 
               {/* ── INTERNAL NOTES ── */}
-              <View style={s.card}>
-                <CardTitle icon="document-text-outline">Internal Notes</CardTitle>
+              <Card title="Internal Notes" icon="document-text-outline">
                 <TextInput
-                  style={[s.input, { height: 80, textAlignVertical: 'top' }]}
+                  style={[s.input, s.textArea]}
                   value={internalNotes}
                   onChangeText={setInternalNotes}
                   multiline
                   placeholder="Any internal instructions or notes (not visible to customer)..."
                   placeholderTextColor={colors.textFaint}
                 />
-              </View>
+              </Card>
 
               {/* Summary */}
-              <View style={s.summaryCard}>
-                <Text style={s.summaryTitle}>Summary</Text>
+              <Card title="Summary">
                 <View style={s.summaryRow}>
                   <Ionicons name="person-outline" size={15} color={colors.textMuted} />
                   <Text style={s.summaryText}>{custTab === 0 ? selCustomer?.name : (newCustName || '—')}</Text>
@@ -618,18 +549,12 @@ export default function CreateJobCardScreen({ navigation }: Props) {
                   <Ionicons name="car-outline" size={15} color={colors.textMuted} />
                   <Text style={s.summaryText}>{vehTab === 0 ? `${selVehicle?.licensePlate}, ${selVehicle?.make} ${selVehicle?.model}` : ((newPlate || newMake || newModel) ? `${newPlate}, ${newMake} ${newModel}` : '—')}</Text>
                 </View>
-              </View>
+              </Card>
 
               {stepError ? <Text style={s.stepError}>{stepError}</Text> : null}
               <View style={s.btnRow}>
-                <TouchableOpacity style={s.backBtn2} onPress={() => setStep(1)}>
-                  <Ionicons name="arrow-back" size={18} color={colors.textSecondary} />
-                  <Text style={s.backBtn2Text}>Back</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[s.primaryBtn, { flex: 2, marginTop: 0 }, loading && { opacity: 0.65 }]}
-                  onPress={handleSubmit} disabled={loading} activeOpacity={0.85}>
-                  {loading ? <ActivityIndicator color={colors.textOnPrimary} /> : <><Ionicons name="checkmark-circle-outline" size={18} color={colors.textOnPrimary} /><Text style={s.primaryBtnText}>Create Job Card</Text></>}
-                </TouchableOpacity>
+                <Button label="Back" icon="arrow-back" variant="secondary" onPress={() => setStep(1)} />
+                <Button label="Create Job Card" icon="checkmark" onPress={handleSubmit} loading={loading} style={s.submit} />
               </View>
             </>
           )}
@@ -674,71 +599,40 @@ export default function CreateJobCardScreen({ navigation }: Props) {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  safeHeader: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted },
-  headerInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14, paddingHorizontal: 16, paddingTop: 4 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: (StatusBar.currentHeight || 24) + 10, paddingBottom: 14, paddingHorizontal: 16, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: colors.textPrimary },
-  // Steps
-  stepRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 24, paddingVertical: 16, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted },
-  stepWrap: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  stepDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.border, justifyContent: 'center', alignItems: 'center' },
-  stepActive: { backgroundColor: colors.primary },
-  stepDone: { backgroundColor: colors.success },
-  stepPending: { backgroundColor: colors.border },
-  stepNum: { color: colors.textOnPrimary, fontSize: 12, fontWeight: 'bold' },
-  stepLabel: { fontSize: 11, color: colors.textFaint, fontWeight: '600', marginLeft: 6, marginRight: 4, flexShrink: 1 },
-  stepLine: { flex: 1, height: 2, backgroundColor: colors.border, marginHorizontal: 4 },
-  // Scroll
+  steps: { paddingHorizontal: 16, paddingVertical: 14, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   scroll: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 40 },
-  // Card
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 14, shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  cardTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
-  cardTitle: { fontSize: 16, fontWeight: "bold", color: colors.textPrimary },
-  // Tabs
-  tabs: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: 3, marginBottom: 14 },
-  tab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: radius.lg },
-  tabActive: { backgroundColor: colors.surface, shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  tabText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  tabTextActive: { color: colors.primary },
-  // Select button
-  selectBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: colors.primary, borderStyle: 'dashed', borderRadius: radius.lg, padding: 14 },
-  selectBtnText: { fontSize: 14, color: colors.primary, fontWeight: '500' },
-  // Selected card
-  selectedCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: radius.lg, padding: 12 },
-  selectedIcon: { width: 38, height: 38, borderRadius: radius.lg, justifyContent: 'center', alignItems: 'center' },
-  selectedTitle: { fontSize: 15, fontWeight: 'bold', color: colors.textPrimary },
-  selectedSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  clearBtn: { padding: 4 },
+  toggle: { marginBottom: 16 },
+  selectBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
+  },
+  selectBtnText: { flex: 1, fontSize: 15, color: colors.textFaint },
+  selectedCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 4, paddingVertical: 8,
+    backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border,
+  },
+  selectedTitle: { fontFamily: fonts.display, fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  selectedSub: { fontSize: 14, color: colors.textMuted },
   // Form
-  field: { marginBottom: 12 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
-  input: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 12, height: 44, fontSize: 15, color: colors.textStrong },
-  stepError: { fontSize: 13, color: colors.danger, marginTop: 12, textAlign: 'center' },
-
+  field: { marginBottom: 14 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  input: {
+    height: 48, paddingHorizontal: 14, fontSize: 15, color: colors.textPrimary,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
+  },
+  textArea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
   rowFields: { flexDirection: 'row' },
-  // Date picker trigger button (looks like an input)
-  dateTrigger: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 12 },
-  // Summary
-  summaryCard: { backgroundColor: palette.sky50, borderRadius: radius.lg, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: palette.sky100 },
-  summaryTitle: { fontSize: 13, fontWeight: '700', color: palette.sky700, marginBottom: 8 },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  summaryText: { fontSize: 13, color: colors.textSecondary, fontWeight: '500' },
-  // Buttons
-  primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.primary, borderRadius: radius.lg, paddingVertical: 15, marginTop: 4, shadowColor: colors.primary, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  primaryBtnText: { color: colors.textOnPrimary, fontSize: 16, fontWeight: 'bold' },
-  btnRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  backBtn2: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 15, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted },
-  backBtn2Text: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
+  dateTrigger: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stepError: { fontSize: 14, color: tones.danger.fg, marginBottom: 12, textAlign: 'center' },
   // Complaints
-  complaintHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  addComplaintBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.primary, borderStyle: 'dashed', borderRadius: radius.lg, paddingHorizontal: 10, paddingVertical: 5 },
-  addComplaintText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
-  complaintCard: { backgroundColor: colors.background, borderRadius: radius.lg, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.surfaceMuted },
-  complaintTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  complaintNum: { fontSize: 12, fontWeight: '700', color: colors.textFaint, minWidth: 20 },
-  priorityBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 3 },
-  priorityText: { fontSize: 12, fontWeight: '700' },
-  removeComplaintBtn: { marginLeft: 'auto', padding: 4 },
+  complaintCard: { paddingBottom: 14 },
+  complaintTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, marginBottom: 4 },
+  complaintNum: { fontFamily: fonts.display, fontSize: 14, fontWeight: '700', color: colors.textMuted, minWidth: 22 },
+  priorityBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  removeComplaint: { marginLeft: 'auto' },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  summaryText: { flex: 1, fontSize: 14, color: colors.textSecondary },
+  btnRow: { flexDirection: 'row', gap: 10 },
+  submit: { flex: 1 },
 });

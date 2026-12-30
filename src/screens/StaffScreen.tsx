@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, Alert, Modal, ScrollView,
-  TextInput, KeyboardAvoidingView, Platform, ListRenderItem,
+  View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, ListRenderItem
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Text, TextInput } from '../components/Text';
 import BottomSheet, { SheetActions } from '../components/BottomSheet';
 import { useForm, useController, type Control, type FieldValues, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,33 +12,26 @@ import { useAuth } from '../context/AuthContext';
 import { useGarage } from '../context/GarageContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
 import { getUsers, createUser, updateUser, deleteUser } from '../api/userService';
-import ResponsiveScreen, { SHEET_MAX_WIDTH } from '../components/ResponsiveScreen';
+import Badge from '../components/Badge';
+import Button from '../components/Button';
+import Chip, { ChipRow } from '../components/Chip';
+import EmptyState from '../components/EmptyState';
+import Fab, { FAB_CLEARANCE } from '../components/Fab';
+import SearchBox from '../components/SearchBox';
+import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { User, Role } from '../types/models';
 import { staffSchema, type StaffFormValues } from '../utils/validation';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 type Props = RootStackScreenProps<'Staff'>;
 
-const ROLE_CONFIG: Record<Role, { label: string; color: string; bg: string }> = {
-  owner:          { label: 'Owner',          color: colors.primary, bg: colors.primarySoft },
-  admin:          { label: 'Admin',           color: palette.violet600, bg: palette.violet50 },
-  service_advisor:{ label: 'Service Advisor', color: colors.success, bg: palette.green50 },
-  mechanic:       { label: 'Mechanic',        color: colors.warning, bg: palette.amber100 },
-  receptionist:   { label: 'Receptionist',    color: palette.teal700, bg: palette.teal50 },
+const ROLE_LABEL: Record<Role, string> = {
+  owner: 'Owner', admin: 'Admin', service_advisor: 'Service Advisor', mechanic: 'Mechanic', receptionist: 'Receptionist',
 };
 
 const BLANK_FORM: StaffFormValues = { name: '', email: '', phone: '', password: '', role: 'mechanic' };
-
-function RoleBadge({ role }: { role: Role }) {
-  const cfg = ROLE_CONFIG[role] || { label: role, color: colors.textMuted, bg: colors.surfaceMuted };
-  return (
-    <View style={[styles.roleBadge, { backgroundColor: cfg.bg }]}>
-      <Text style={[styles.roleBadgeText, { color: cfg.color }]}>{cfg.label}</Text>
-    </View>
-  );
-}
 
 interface FieldProps<T extends FieldValues> {
   control: Control<T>;
@@ -168,10 +159,10 @@ function StaffModal({ visible, onClose, onSave, editingUser, canSetAdmin }: Staf
         label="Role"
         required
         options={[
-          { value: 'mechanic', label: 'Mechanic', icon: 'hammer-outline', color: colors.warning },
-          { value: 'service_advisor', label: 'Service Advisor', icon: 'clipboard-outline', color: colors.success },
-          { value: 'receptionist', label: 'Receptionist', icon: 'desktop-outline', color: palette.teal700 },
-          ...(canSetAdmin ? [{ value: 'admin', label: 'Admin', icon: 'shield-outline' as const, color: palette.violet600 }] : []),
+          { value: 'mechanic', label: 'Mechanic', icon: 'hammer-outline' },
+          { value: 'service_advisor', label: 'Service Advisor', icon: 'clipboard-outline' },
+          { value: 'receptionist', label: 'Receptionist', icon: 'desktop-outline' },
+          ...(canSetAdmin ? [{ value: 'admin', label: 'Admin', icon: 'shield-outline' as const }] : []),
         ]}
       />
     </BottomSheet>
@@ -293,39 +284,34 @@ export default function StaffScreen(_props: Props) {
     return (
       <View style={styles.card}>
         <View style={styles.cardTop}>
-          <View style={[styles.avatar, { backgroundColor: ROLE_CONFIG[item.role]?.bg || colors.surfaceMuted }]}>
-            <Text style={[styles.avatarText, { color: ROLE_CONFIG[item.role]?.color || colors.textMuted }]}>
-              {item.name?.charAt(0)?.toUpperCase()}
-            </Text>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{item.name?.charAt(0)?.toUpperCase()}</Text>
           </View>
           <View style={styles.cardInfo}>
             <View style={styles.nameRow}>
               <Text style={styles.staffName}>{item.name}{isSelf ? ' (You)' : ''}</Text>
-              <View style={[styles.statusDot, { backgroundColor: item.isActive ? colors.success : colors.borderStrong }]} />
             </View>
             <Text style={styles.staffEmail}>{item.email}</Text>
             <Text style={styles.staffPhone}>{item.phone}</Text>
-            <RoleBadge role={item.role} />
+            <View style={styles.badges}>
+              <Badge label={ROLE_LABEL[item.role] ?? item.role} />
+              <Badge label={item.isActive ? 'Active' : 'Inactive'} tone={item.isActive ? 'success' : 'neutral'} />
+            </View>
           </View>
         </View>
 
         {canManage && !isOwner && !isSelf && (
           <View style={styles.cardActions}>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => openEdit(item)}>
-              <Ionicons name="pencil-outline" size={16} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.primary }]}>Edit</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => handleToggleActive(item)}>
-              <Ionicons name={item.isActive ? 'pause-circle-outline' : 'play-circle-outline'} size={16} color={item.isActive ? colors.warning : colors.success} />
-              <Text style={[styles.actionText, { color: item.isActive ? colors.warning : colors.success }]}>
-                {item.isActive ? 'Deactivate' : 'Activate'}
-              </Text>
-            </TouchableOpacity>
+            <Button label="Edit" icon="pencil-outline" variant="ghost" size="sm" onPress={() => openEdit(item)} />
+            <Button
+              label={item.isActive ? 'Deactivate' : 'Activate'}
+              icon={item.isActive ? 'pause-circle-outline' : 'play-circle-outline'}
+              variant="ghost"
+              size="sm"
+              onPress={() => handleToggleActive(item)}
+            />
             {hasRole('owner') && (
-              <TouchableOpacity style={styles.actionBtn} onPress={() => handleDelete(item)}>
-                <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                <Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text>
-              </TouchableOpacity>
+              <Button label="Delete" icon="trash-outline" variant="ghost" size="sm" onPress={() => handleDelete(item)} />
             )}
           </View>
         )}
@@ -353,48 +339,16 @@ export default function StaffScreen(_props: Props) {
           ListHeaderComponent={
             <View>
               {/* Search bar */}
-              <View style={styles.searchRow}>
-                <Ionicons name="search-outline" size={18} color={colors.textFaint} style={styles.searchIcon} />
-                <TextInput
-                  style={styles.searchInput}
-                  value={staffSearch}
-                  onChangeText={setStaffSearch}
-                  placeholder="Search by name, email or phone..."
-                  placeholderTextColor={colors.textFaint}
-                  returnKeyType="search"
-                  clearButtonMode="while-editing"
-                />
-                {staffSearch.length > 0 && (
-                  <TouchableOpacity onPress={() => setStaffSearch('')} style={styles.searchClear}>
-                    <Ionicons name="close-circle" size={18} color={colors.textFaint} />
-                  </TouchableOpacity>
-                )}
-              </View>
+              <SearchBox containerStyle={styles.searchRow} value={staffSearch} onChangeText={setStaffSearch} placeholder="Search by name, email or phone..." returnKeyType="search" />
 
               {/* Role filter chips */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.chipScroll}
-                contentContainerStyle={styles.chipContainer}
-              >
-                {ROLE_FILTERS.map(f => (
-                  <TouchableOpacity
-                    key={f.key}
-                    onPress={() => setStaffRoleFilter(f.key)}
-                    style={[
-                      styles.chip,
-                      staffRoleFilter === f.key && styles.chipActive,
-                    ]}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[
-                      styles.chipText,
-                      staffRoleFilter === f.key && styles.chipTextActive,
-                    ]}>{f.label}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+              <View style={styles.chips}>
+                <ChipRow>
+                  {ROLE_FILTERS.map(f => (
+                    <Chip key={f.key} label={f.label} selected={staffRoleFilter === f.key} onPress={() => setStaffRoleFilter(f.key)} />
+                  ))}
+                </ChipRow>
+              </View>
 
               {/* Count summary */}
               <View style={styles.summary}>
@@ -413,43 +367,21 @@ export default function StaffScreen(_props: Props) {
             </View>
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons
-                name={staff.length === 0 ? 'people-outline' : 'search-outline'}
-                size={48}
-                color={colors.border}
+            <View>
+              <EmptyState
+                icon={staff.length === 0 ? 'people-outline' : 'search-outline'}
+                title={staff.length === 0 ? 'No staff members yet' : 'No staff match your search'}
               />
-              <Text style={styles.emptyText}>
-                {staff.length === 0
-                  ? 'No staff members yet'
-                  : 'No staff match your search'
-                }
-              </Text>
               {(staffSearch || staffRoleFilter !== 'all') && (
-                <TouchableOpacity
-                  onPress={() => { setStaffSearch(''); setStaffRoleFilter('all'); }}
-                  style={styles.clearBtn}
-                >
-                  <Text style={styles.clearBtnText}>Clear filters</Text>
-                </TouchableOpacity>
+                <Button label="Clear filters" variant="secondary" onPress={() => { setStaffSearch(''); setStaffRoleFilter('all'); }} />
               )}
             </View>
           }
         />
       )}
 
-      {/* The FAB is icon-only, so it needs a label: without one a screen reader
-          announces an unnamed button. Matches `add-customer-fab` on
-          CustomersScreen. */}
       {canManage && (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={openAdd}
-          testID="add-staff-fab"
-          accessibilityLabel="Add staff member"
-        >
-          <Ionicons name="add" size={28} color={colors.textOnPrimary} />
-        </TouchableOpacity>
+        <Fab label="Add staff member" onPress={openAdd} testID="add-staff-fab" />
       )}
 
       <StaffModal
@@ -467,66 +399,32 @@ export default function StaffScreen(_props: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: 16, paddingBottom: 100 },
+  list: { padding: 16, paddingBottom: FAB_CLEARANCE },
+  searchRow: { marginBottom: 12 },
 
-  // Search
-  searchRow: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
-    borderRadius: radius.lg, marginBottom: 10, paddingHorizontal: 10,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
-  searchIcon: { marginRight: 6 },
-  searchInput: { flex: 1, height: 44, fontSize: 14, color: colors.textStrong },
-  searchClear: { padding: 4 },
-
-  // Role chips
-  chipScroll: { marginBottom: 10 },
-  chipContainer: { gap: 6, paddingRight: 4 },
-  chip: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.xl,
-    backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  chipTextActive: { color: colors.textOnPrimary },
+  // Lets the chips scroll to the screen edge from inside the padded list.
+  chips: { marginHorizontal: -16 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
 
   // Summary row
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  summaryText: { fontSize: 13, color: colors.textFaint, fontWeight: '500' },
+  summaryText: { fontSize: 13, color: colors.textMuted },
   clearText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 12,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
-  cardTop: { flexDirection: 'row', gap: 12 },
-  avatar: { width: 48, height: 48, borderRadius: radius.lg, justifyContent: 'center', alignItems: 'center' },
-  avatarText: { fontSize: 20, fontWeight: 'bold' },
-  cardInfo: { flex: 1, gap: 3 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  cardTop: { flexDirection: 'row', gap: 12, padding: 14 },
+  avatar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: colors.surfaceSunken },
+  avatarText: { fontFamily: fonts.display, fontSize: 18, fontWeight: '700', color: colors.textSecondary },
+  cardInfo: { flex: 1, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  staffName: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  staffEmail: { fontSize: 13, color: colors.textMuted },
-  staffPhone: { fontSize: 13, color: colors.textMuted },
-  roleBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, marginTop: 4 },
-  roleBadgeText: { fontSize: 11, fontWeight: '700' },
-  cardActions: { flexDirection: 'row', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.surfaceMuted },
-  actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.lg, backgroundColor: colors.background },
-  actionText: { fontSize: 13, fontWeight: '600' },
-  empty: { alignItems: 'center', marginTop: 60, gap: 8 },
-  emptyText: { fontSize: 16, color: colors.textFaint },
-  clearBtn: { marginTop: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.lg, backgroundColor: colors.primarySoft },
-  clearBtnText: { fontSize: 14, fontWeight: '700', color: colors.primary },
-  fab: {
-    position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: radius.xxl,
-    backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center',
-    shadowColor: colors.primary, shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6,
-  },
+  staffName: { fontFamily: fonts.display, fontSize: 16, fontWeight: 'bold' },
+  staffEmail: { fontSize: 14, color: colors.textMuted },
+  staffPhone: { fontSize: 14, color: colors.textMuted },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingHorizontal: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border },
   // Modal
   fieldWrap: { marginBottom: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
-  input: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 12, height: 44, fontSize: 15, color: colors.textStrong },
+  fieldLabel: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  input: { height: 48, paddingHorizontal: 14, fontSize: 15, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
   inputError: { borderColor: colors.danger },
-  fieldError: { fontSize: 12, color: colors.danger, marginTop: 5 },
+  fieldError: { fontSize: 13, color: colors.danger, marginTop: 5 },
 
 });

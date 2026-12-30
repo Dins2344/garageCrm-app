@@ -50,30 +50,35 @@ import ChangeRequestDetailScreen from '../screens/ChangeRequestDetailScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import WalkthroughScreen from '../screens/WalkthroughScreen';
 import WalkthroughGate from '../components/WalkthroughGate';
-import { colors } from '../theme';
+import { colors, fonts, type } from '../theme';
 import { navigationRef, flushPendingNavigation } from './navigationRef';
 import { PushNotificationsBridge } from '../hooks/usePushNotifications';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+// Matches ScreenHeader, which the header-less screens draw for themselves.
+const HEADER_TITLE = { fontFamily: fonts.display, fontSize: type.title, fontWeight: '700' } as const;
+
 function MainTabs() {
   return (
     <Tab.Navigator
       // Without this, React Navigation defaults to whichever tab is declared
       // *first* in JSX below — which is now JobCards, since Home was moved
-      // to the center of the dock. This decouples "visual position" from
+      // to the center of the bar. This decouples "visual position" from
       // "the tab you land on after login" so Home stays the actual default.
       initialRouteName="Home"
-      // Fully custom floating dock — icons/labels/styling all live in
+      // Fully custom tab bar — icons/labels/styling all live in
       // FloatingTabBar, so nothing here needs tabBarIcon/tabBarStyle.
       tabBar={props => <FloatingTabBar {...props} />}
       screenOptions={{
         tabBarHideOnKeyboard: true,
-        headerTitleStyle: { fontWeight: 'bold' },
+        headerTitleStyle: HEADER_TITLE,
+        headerStyle: styles.header,
+        headerShadowVisible: false,
       }}
     >
-      {/* Home is deliberately centered in the dock (2 tabs on each side). */}
+      {/* Home is deliberately centered in the bar (2 tabs on each side). */}
       <Tab.Screen name="JobCards" component={JobCardsScreen} options={{ title: 'Job Cards' }} />
       <Tab.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Vehicles' }} />
       <Tab.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
@@ -101,7 +106,7 @@ export default function AppNavigator() {
     <WalkthroughGate>
     <NavigationContainer theme={navTheme} ref={navigationRef} onReady={flushPendingNavigation}>
       {user && <PushNotificationsBridge />}
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, headerTitleStyle: HEADER_TITLE, headerTintColor: colors.textPrimary }}>
         {user ? (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
@@ -112,12 +117,12 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Customers"
               component={CustomersScreen}
-              options={{ headerShown: true, title: 'Customers', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Customers' }}
             />
             <Stack.Screen
               name="VehicleDetail"
               component={VehicleDetailScreen}
-              options={{ headerShown: true, title: 'Vehicle Details', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Vehicle Details' }}
             />
             <Stack.Screen
               name="Invoices"
@@ -127,65 +132,65 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
-              options={{ headerShown: true, title: 'Settings', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Settings' }}
             />
             <Stack.Screen
               name="Staff"
               component={StaffScreen}
-              options={{ headerShown: true, title: 'Staff Management', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Staff Management' }}
             />
             <Stack.Screen
               name="EditProfile"
               component={EditProfileScreen}
-              options={{ headerShown: true, title: 'Edit Profile', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Edit Profile' }}
             />
             <Stack.Screen
               name="ChangePassword"
               component={ChangePasswordScreen}
-              options={{ headerShown: true, title: 'Change Password', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Change Password' }}
             />
             <Stack.Screen
               name="ContactVerification"
               component={ContactVerificationScreen}
-              options={{ headerShown: true, title: 'Contact Verification', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Contact Verification' }}
             />
             <Stack.Screen
               name="Plans"
               component={PlansScreen}
-              options={{ headerShown: true, title: 'Plans', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Plans' }}
             />
             <Stack.Screen
               name="DeleteAccount"
               component={DeleteAccountScreen}
-              options={{ headerShown: true, title: 'Delete Account', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Delete Account' }}
             />
             <Stack.Screen
               name="Expenses"
               component={ExpensesScreen}
-              options={{ headerShown: true, title: 'Expenses', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Expenses' }}
             />
             <Stack.Screen
               name="Requests"
               component={RequestsScreen}
-              options={{ headerShown: true, title: 'Requests', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Requests' }}
             />
             <Stack.Screen
               name="ChangeRequestDetail"
               component={ChangeRequestDetailScreen}
               getId={({ params }) => params.id}
-              options={{ headerShown: true, title: 'Request', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Request' }}
             />
             <Stack.Screen
               name="Notifications"
               component={NotificationsScreen}
-              options={{ headerShown: true, title: 'Notifications', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'Notifications' }}
             />
             {/* The replay route only — both first-run paths are handled by
                 WalkthroughGate below and never navigate here. */}
             <Stack.Screen
               name="Walkthrough"
               component={WalkthroughScreen}
-              options={{ headerShown: true, title: 'How this app works', headerTitleStyle: { fontWeight: 'bold' } }}
+              options={{ headerShown: true, title: 'How this app works' }}
             />
           </>
         ) : (
@@ -198,6 +203,7 @@ export default function AppNavigator() {
 }
 
 const styles = StyleSheet.create({
+  header: { borderBottomWidth: 1, borderBottomColor: colors.border },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

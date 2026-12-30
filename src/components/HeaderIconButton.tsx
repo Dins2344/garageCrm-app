@@ -19,10 +19,10 @@ export default function HeaderIconButton({ icon, label, onPress }: Props) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
+      hitSlop={12}
       style={s.button}
     >
-      <Ionicons name={icon} size={22} color={colors.primary} />
+      <Ionicons name={icon} size={22} color={colors.textPrimary} />
     </TouchableOpacity>
   );
 }

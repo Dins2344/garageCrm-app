@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, BackHandler } from 'react-native';
+import { View, StyleSheet, BackHandler } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Button from '../components/Button';
 import { PrimaryBtn } from '../components/FormControls';
 import { openStoreListing } from '../utils/store';
 import { APP_VERSION } from '../utils/appVersion';
 import type { AppUpdateDecision } from '../api/updateService';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 
 interface UpdateScreenProps {
   decision: AppUpdateDecision;
@@ -59,13 +61,11 @@ export default function UpdateScreen({ decision, mandatory = false, onLater }: U
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.body}>
-        <View style={styles.iconDisc}>
-          <Ionicons
+        <Ionicons
             name={mandatory ? 'alert-circle-outline' : 'cloud-download-outline'}
-            size={40}
+            size={48}
             color={mandatory ? colors.warning : colors.primary}
           />
-        </View>
 
         <Text style={styles.title}>
           {mandatory ? 'Update required' : 'Update available'}
@@ -84,12 +84,7 @@ export default function UpdateScreen({ decision, mandatory = false, onLater }: U
       <View style={styles.footer}>
         <PrimaryBtn label="Update now" icon="download-outline" onPress={openStoreListing} />
         {!mandatory && onLater ? (
-          // Hand-rolled rather than a SecondaryBtn, matching FeatureCarousel's
-          // Skip. NOTE: that makes this the second hand-rolled text button in
-          // the app — a third is the point at which one should be extracted.
-          <TouchableOpacity onPress={onLater} hitSlop={10} testID="update-later" style={styles.later}>
-            <Text style={styles.laterText}>Later</Text>
-          </TouchableOpacity>
+          <Button label="Later" variant="ghost" onPress={onLater} testID="update-later" style={styles.later} />
         ) : null}
       </View>
     </View>
@@ -99,14 +94,9 @@ export default function UpdateScreen({ decision, mandatory = false, onLater }: U
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },
-  iconDisc: {
-    width: 92, height: 92, borderRadius: radius.xxl,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xxl,
-  },
-  title: {
-    fontSize: type.display, fontWeight: 'bold', color: colors.textPrimary,
-    textAlign: 'center', marginBottom: spacing.md,
+  title: { 
+    fontFamily: fonts.display, fontSize: type.display, fontWeight: '800', letterSpacing: -0.4, color: colors.textPrimary,
+    textAlign: 'center', marginTop: spacing.lg, marginBottom: spacing.md,
   },
   message: {
     fontSize: type.bodyLarge, color: colors.textSecondary,
@@ -115,6 +105,5 @@ const styles = StyleSheet.create({
   versions: { fontSize: type.small, color: colors.textMuted, textAlign: 'center' },
 
   footer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
-  later: { alignItems: 'center', paddingVertical: spacing.md, marginTop: spacing.xs },
-  laterText: { fontSize: type.body, fontWeight: '600', color: colors.textMuted },
+  later: { marginTop: spacing.sm },
 });

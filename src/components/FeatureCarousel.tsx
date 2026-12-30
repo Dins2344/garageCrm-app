@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, BackHandler,
-  useWindowDimensions, type LayoutChangeEvent,
-  type NativeSyntheticEvent, type NativeScrollEvent,
+  View, StyleSheet, FlatList, TouchableOpacity, BackHandler, useWindowDimensions,
+  type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent
 } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PrimaryBtn } from './FormControls';
+import Button from './Button';
 import { CONTENT_MAX_WIDTH, useIsTablet } from './ResponsiveScreen';
 import type { TourSlide } from './tourSlides';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 
 interface FeatureCarouselProps {
   slides: TourSlide[];
@@ -91,15 +91,13 @@ export default function FeatureCarousel({ slides, onDone, onSkip, doneLabel = 'G
 
   const renderItem = useCallback(({ item }: { item: TourSlide }) => (
     <View style={[styles.slide, { width: pageWidth }]}>
-      <View style={[styles.iconDisc, { backgroundColor: item.tintBg }]}>
-        <Ionicons name={item.icon} size={40} color={item.tint} />
-      </View>
+      <Ionicons name={item.icon} size={48} color={colors.primary} />
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.body}>{item.body}</Text>
       <View style={styles.points}>
         {item.points.map(point => (
           <View key={point.text} style={styles.point}>
-            <Ionicons name={point.icon} size={18} color={item.tint} style={styles.pointIcon} />
+            <Ionicons name={point.icon} size={18} color={colors.primary} style={styles.pointIcon} />
             <Text style={styles.pointText}>{point.text}</Text>
           </View>
         ))}
@@ -144,9 +142,9 @@ export default function FeatureCarousel({ slides, onDone, onSkip, doneLabel = 'G
             <View key={slide.key} style={[styles.dot, i === index && styles.dotActive]} />
           ))}
         </View>
-        <PrimaryBtn
+        <Button
           label={isLast ? doneLabel : 'Next'}
-          icon={isLast ? 'checkmark' : 'arrow-forward'}
+          iconRight={isLast ? 'checkmark' : 'arrow-forward'}
           onPress={() => (isLast ? onDone() : goTo(index + 1))}
         />
       </View>
@@ -159,26 +157,19 @@ const styles = StyleSheet.create({
   topBar: { height: 44, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: spacing.xl },
   skip: { fontSize: type.body, fontWeight: '600', color: colors.textMuted },
 
-  slide: { paddingHorizontal: spacing.xl, alignItems: 'center', justifyContent: 'center' },
-  iconDisc: {
-    width: 92, height: 92, borderRadius: radius.xxl,
-    alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xxl,
+  slide: { paddingHorizontal: spacing.xxl, justifyContent: 'center' },
+  title: { 
+    fontFamily: fonts.display, fontSize: 28, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6, color: colors.textPrimary,
+    marginTop: spacing.lg, marginBottom: spacing.md,
   },
-  title: {
-    fontSize: type.display, fontWeight: 'bold', color: colors.textPrimary,
-    textAlign: 'center', marginBottom: spacing.md,
-  },
-  body: {
-    fontSize: type.bodyLarge, color: colors.textSecondary, textAlign: 'center',
-    lineHeight: 22, marginBottom: spacing.xxl,
-  },
-  points: { alignSelf: 'stretch', gap: spacing.md },
-  point: { flexDirection: 'row', alignItems: 'flex-start' },
+  body: { fontSize: type.subtitle, lineHeight: 24, color: colors.textSecondary, marginBottom: spacing.xxl },
+  points: { borderTopWidth: 1, borderTopColor: colors.border },
+  point: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   pointIcon: { marginRight: spacing.md, marginTop: 1 },
-  pointText: { flex: 1, fontSize: type.body, color: colors.textSecondary, lineHeight: 20 },
+  pointText: { flex: 1, fontSize: type.bodyLarge, lineHeight: 21, color: colors.textSecondary },
 
   footer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginBottom: spacing.xl },
-  dot: { width: 7, height: 7, borderRadius: radius.sm, backgroundColor: colors.border },
-  dotActive: { backgroundColor: colors.primary, width: 22 },
+  dot: { width: 8, height: 4, backgroundColor: colors.borderStrong },
+  dotActive: { backgroundColor: colors.accent, width: 24 },
 });

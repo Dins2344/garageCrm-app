@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
-import { colors, palette } from '../theme';
 import type { Role } from '../types/models';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -28,8 +27,6 @@ export interface TourPoint {
 export interface TourSlide {
   key: string;
   icon: IconName;
-  tint: string;
-  tintBg: string;
   title: string;
   body: string;
   points: TourPoint[];
@@ -45,8 +42,6 @@ export const TOUR_SLIDES: TourSlide[] = [
   {
     key: 'jobcards',
     icon: 'clipboard-outline',
-    tint: colors.primary,
-    tintBg: colors.primarySoft,
     title: 'Job cards run the whole job',
     body: 'One card per vehicle, from the moment it arrives to the moment it leaves.',
     points: [
@@ -58,8 +53,6 @@ export const TOUR_SLIDES: TourSlide[] = [
   {
     key: 'estimates',
     icon: 'send-outline',
-    tint: colors.warning,
-    tintBg: colors.warningSoft,
     title: 'Estimates the customer approves',
     body: 'Price the work before it starts, and get the yes on the record.',
     roles: ['owner', 'admin', 'service_advisor'],
@@ -72,8 +65,6 @@ export const TOUR_SLIDES: TourSlide[] = [
   {
     key: 'invoices',
     icon: 'card-outline',
-    tint: colors.success,
-    tintBg: colors.successSoft,
     title: 'Invoice, then get paid',
     body: 'The approved work becomes the bill. Nothing is re-typed.',
     roles: ['owner', 'admin', 'service_advisor'],
@@ -86,8 +77,6 @@ export const TOUR_SLIDES: TourSlide[] = [
   {
     key: 'customers',
     icon: 'people-outline',
-    tint: palette.violet500,
-    tintBg: palette.violet50,
     title: 'Every vehicle remembers',
     body: 'Customers, their vehicles, and everything ever done to them.',
     points: [

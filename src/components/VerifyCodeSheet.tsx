@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from './Text';
 import BottomSheet from './BottomSheet';
 import { Field, PrimaryBtn } from './FormControls';
 import { sendVerificationCode, confirmVerificationCode } from '../api/authService';

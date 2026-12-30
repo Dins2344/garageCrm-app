@@ -2,7 +2,8 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { formatMoney, formatNumber, formatDate as fmtDate } from '../utils/format';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { Text } from '../components/Text';
 import { useFocusEffect } from '@react-navigation/native';
 import { getJobCard, updateJobCard, approveJobCardEstimation } from '../api/jobCardService';
 import { createInvoice } from '../api/invoiceService';
@@ -21,13 +22,23 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useGarage } from '../context/GarageContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
+import Badge from '../components/Badge';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import EmptyState from '../components/EmptyState';
+import NavRow from '../components/NavRow';
+import Notice from '../components/Notice';
+import ScreenHeader from '../components/ScreenHeader';
+import SummaryPanel from '../components/SummaryPanel';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { RootStackScreenProps } from '../types/navigation';
-import type { JobCard, User, AssignedStaff, ChangeRequestType } from '../types/models';
+import type { ComplaintPriority, JobCard, User, AssignedStaff, ChangeRequestType } from '../types/models';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, radius, type Tone } from '../theme';
 
 type Props = RootStackScreenProps<'JobCardDetail'>;
+
+const PRIORITY_TONE: Record<ComplaintPriority, Tone> = { low: 'success', medium: 'warning', high: 'danger', urgent: 'purple' };
 
 /** Turns 'ready_for_pickup' into 'Ready For Pickup'. */
 const humanize = (value?: string | null) =>
@@ -310,19 +321,12 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
   return (
     <ResponsiveScreen>
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Job Card {jobCard?.jobCardNumber}</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader title={`Job Card ${jobCard?.jobCardNumber ?? ''}`} onBack={() => navigation.goBack()} />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
 
         {/* Status Pipeline */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Status</Text>
+        <Card title="Status" icon="git-commit-outline">
           <StatusStepper
             currentStatus={jobCard?.status || 'new'}
             onStatusChange={handleStatusChange}
@@ -332,25 +336,17 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
           />
           {!isApprover && isOpen && (
             pendingTypes.includes('job_card_cancellation') ? (
-              <View style={styles.requestedChip} testID="cancel-requested">
-                <Ionicons name="time-outline" size={14} color={colors.warning} />
-                <Text style={styles.requestedChipText}>Cancellation requested · awaiting approval</Text>
-              </View>
+              <Notice tone="warning" icon="time-outline" title="Cancellation requested · awaiting approval" style={styles.stackedAction} testID="cancel-requested" />
             ) : (
-              <TouchableOpacity style={styles.requestCancelBtn} onPress={() => setCancelSheetOpen(true)} activeOpacity={0.7} testID="request-cancel">
-                <Ionicons name="close-circle-outline" size={16} color={colors.danger} />
-                <Text style={styles.requestCancelText}>Request Cancellation</Text>
-              </TouchableOpacity>
+              <Button label="Request Cancellation" icon="close-circle-outline" variant="secondary" onPress={() => setCancelSheetOpen(true)} style={styles.stackedAction} testID="request-cancel" />
             )
           )}
-        </View>
+        </Card>
 
         {/* Customer & Vehicle info */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Customer & Vehicle</Text>
-          <View style={styles.infoCard}>
+        <Card title="Customer & Vehicle" icon="person-outline">
             <View style={styles.infoRow}>
-              <Ionicons name="person-outline" size={20} color={colors.textMuted} />
+              <Ionicons name="person-outline" size={20} color={colors.primary} />
               <View style={styles.infoTextContainer}>
                 <Text style={styles.infoTitle}>{customer?.name}</Text>
                 <Text style={styles.infoSubtitle}>{customer?.phone}</Text>
@@ -363,7 +359,7 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Ionicons name="car-outline" size={20} color={colors.textMuted} />
+              <Ionicons name="car-outline" size={20} color={colors.primary} />
               <View style={styles.infoTextContainer}>
                 <Text style={styles.infoTitle}>{vehicle?.licensePlate}</Text>
                 <Text style={styles.infoSubtitle}>
@@ -372,13 +368,10 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
                 </Text>
               </View>
             </View>
-          </View>
-        </View>
+        </Card>
 
         {/* Service Details + Complaints */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Service Details</Text>
-          <View style={styles.infoCard}>
+        <Card title="Service Details" icon="construct-outline">
             {/* Service type, odometer, advisor, delivery date — the same set
                 the web detail page shows, so the two don't disagree. */}
             <View style={styles.detailsGrid}>
@@ -394,14 +387,14 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
                   <Text style={styles.detailLabel}>Odometer</Text>
                   <Text style={styles.detailValue}>{odometer > 0 ? `${formatNumber(odometer, locale)} km` : 'Not recorded'}</Text>
                   {canCorrectOdometer ? (
-                    <TouchableOpacity onPress={() => setOdometerSheetOpen(true)} style={styles.odometerEdit} accessibilityLabel="Correct odometer reading" testID="odometer-edit">
+                    <TouchableOpacity onPress={() => setOdometerSheetOpen(true)} style={styles.odometerEdit} hitSlop={8} accessibilityRole="button" accessibilityLabel="Correct odometer reading" testID="odometer-edit">
                       <Ionicons name="create-outline" size={14} color={colors.primary} />
                       <Text style={styles.odometerEditText}>Correct</Text>
                     </TouchableOpacity>
                   ) : pendingTypes.includes('odometer_correction') ? (
                     <Text style={styles.requestedInline} testID="odometer-requested">Correction requested</Text>
                   ) : (
-                    <TouchableOpacity onPress={() => setOdometerSheetOpen(true)} style={styles.odometerEdit} accessibilityLabel="Request odometer correction" testID="odometer-request">
+                    <TouchableOpacity onPress={() => setOdometerSheetOpen(true)} style={styles.odometerEdit} hitSlop={8} accessibilityRole="button" accessibilityLabel="Request odometer correction" testID="odometer-request">
                       <Ionicons name="create-outline" size={14} color={colors.primary} />
                       <Text style={styles.odometerEditText}>Request correction</Text>
                     </TouchableOpacity>
@@ -458,12 +451,10 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
             <View style={styles.divider} />
             <Text style={styles.subLabel}>Complaints</Text>
             {jobCard?.complaints?.map((c, idx) => {
-              const priorityColor = c.priority === 'urgent' ? palette.violet600 : c.priority === 'high' ? colors.danger : c.priority === 'medium' ? colors.warning : colors.success;
+              const priority = c.priority || 'medium';
               return (
                 <View key={idx} style={styles.complaintRow}>
-                  <View style={[styles.priorityDot, { backgroundColor: `${priorityColor}20`, borderColor: `${priorityColor}50` }]}>
-                    <Text style={[styles.priorityLabel, { color: priorityColor }]}>{(c.priority || 'medium').toUpperCase().slice(0, 3)}</Text>
-                  </View>
+                  <Badge tone={PRIORITY_TONE[priority]} label={priority} />
                   <Text style={styles.complaintText}>{c.description}</Text>
                 </View>
               );
@@ -479,26 +470,18 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
                 <Text style={styles.notesText}>{jobCard.internalNotes}</Text>
               </View>
             ) : null}
-          </View>
-        </View>
+        </Card>
 
         {/* ── ESTIMATION ── */}
-        <View style={styles.section}>
-          <View style={styles.estHeader}>
-            <Text style={styles.sectionTitle}>Estimation</Text>
-            {canEditEstimation && (
-              <TouchableOpacity
-                style={styles.editEstBtn}
-                onPress={() => navigation.navigate('EstimationEditor', { id })}
-              >
-                <Ionicons name="pencil-outline" size={14} color={colors.primary} />
-                <Text style={styles.editEstText}>{hasEstimation ? 'Edit' : 'Add'}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
+        <Card
+          title="Estimation"
+          icon="document-text-outline"
+          action={canEditEstimation && (
+            <Button label={hasEstimation ? 'Edit' : 'Add'} icon="pencil-outline" variant="secondary" size="sm" onPress={() => navigation.navigate('EstimationEditor', { id })} />
+          )}
+        >
           {hasEstimation && est ? (
-            <View style={styles.infoCard}>
+            <View>
               {/* Parts breakdown */}
               {est.parts?.length > 0 && (
                 <View style={{ marginBottom: 12 }}>
@@ -531,115 +514,65 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
                 </View>
               )}
 
-              <View style={styles.divider} />
-
-              {/* Summary totals */}
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Subtotal</Text>
-                <Text style={styles.summaryValue}>{formatMoney(est.subtotal, locale)}</Text>
-              </View>
-              {est.discount > 0 && (
-                <View style={styles.summaryRow}>
-                  <Text style={[styles.summaryLabel, { color: colors.success }]}>Discount</Text>
-                  <Text style={[styles.summaryValue, { color: colors.success }]}>−{formatMoney(est.discount, locale)}</Text>
-                </View>
-              )}
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>{locale.taxLabel} ({est.taxRate || 0}%)</Text>
-                <Text style={styles.summaryValue}>{formatMoney(est.taxAmount, locale)}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabelBold}>Grand Total</Text>
-                <Text style={styles.summaryValueBold}>{formatMoney(est.grandTotal, locale)}</Text>
-              </View>
+              <SummaryPanel
+                rows={[
+                  { label: 'Subtotal', value: formatMoney(est.subtotal, locale) },
+                  ...(est.discount > 0 ? [{ label: 'Discount', value: `−${formatMoney(est.discount, locale)}`, tone: 'success' as const }] : []),
+                  { label: `${locale.taxLabel} (${est.taxRate || 0}%)`, value: formatMoney(est.taxAmount, locale) },
+                ]}
+                totalLabel="Grand Total"
+                total={formatMoney(est.grandTotal, locale)}
+              />
 
               {/* Approved badge */}
               {est.approvedByCustomer && (
-                <View style={styles.approvedBanner}>
-                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-                  <Text style={styles.approvedText}>Estimation Approved</Text>
-                </View>
+                <Notice tone="success" icon="checkmark-circle" title="Estimation Approved" style={styles.stackedAction} />
               )}
 
               {/* Approve button */}
               {canApprove && (
-                <TouchableOpacity style={styles.approveBtn} onPress={handleApproveEstimation} activeOpacity={0.8}>
-                  <Ionicons name="checkmark-circle-outline" size={18} color={colors.textOnPrimary} />
-                  <Text style={styles.approveBtnText}>Approve Estimation</Text>
-                </TouchableOpacity>
+                <Button label="Approve Estimation" icon="checkmark-circle-outline" variant="success" onPress={handleApproveEstimation} style={styles.stackedAction} />
               )}
             </View>
           ) : (
-            <View style={styles.infoCard}>
-              <View style={styles.noEstimation}>
-                <Ionicons name="document-text-outline" size={36} color={colors.border} />
-                <Text style={styles.noEstText}>No estimation yet</Text>
-                {canEditEstimation && (
-                  <TouchableOpacity
-                    style={styles.addEstBtn}
-                    onPress={() => navigation.navigate('EstimationEditor', { id })}
-                  >
-                    <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
-                    <Text style={styles.addEstBtnText}>Add Estimation</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+            <View>
+              <EmptyState icon="document-text-outline" title="No estimation yet" />
+              {canEditEstimation && (
+                <Button label="Add Estimation" icon="add" variant="secondary" onPress={() => navigation.navigate('EstimationEditor', { id })} />
+              )}
             </View>
           )}
-        </View>
+        </Card>
 
         {/* ── INVOICE ── */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Invoice</Text>
+        <Card title="Invoice" icon="receipt-outline" noPadding={hasInvoice}>
           {hasInvoice ? (
-            <TouchableOpacity
-              style={styles.invoiceCard}
+            <NavRow
+              icon="receipt-outline"
+              title={jobCard?.invoice && typeof jobCard.invoice === 'object' ? jobCard.invoice.invoiceNumber : 'View Invoice'}
+              subtitle="Tap to view full invoice details"
               onPress={() => invoiceId && navigation.navigate('InvoiceViewer', { invoiceId })}
-              activeOpacity={0.85}
-            >
-              <View style={styles.invoiceIcon}>
-                <Ionicons name="receipt-outline" size={24} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.invoiceNumber}>
-                  {jobCard?.invoice && typeof jobCard.invoice === 'object' ? jobCard.invoice.invoiceNumber : 'View Invoice'}
-                </Text>
-                <Text style={styles.invoiceSub}>Tap to view full invoice details</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textFaint} />
-            </TouchableOpacity>
+              last
+            />
           ) : canGenerateInvoice ? (
-            <TouchableOpacity style={styles.generateBtn} onPress={handleGenerateInvoice} activeOpacity={0.85}>
-              <Ionicons name="document-text-outline" size={20} color={colors.textOnPrimary} />
-              <Text style={styles.generateBtnText}>Generate Invoice</Text>
-            </TouchableOpacity>
+            <Button label="Generate Invoice" icon="document-text-outline" variant="accent" onPress={handleGenerateInvoice} />
           ) : (
-            <View style={styles.infoCard}>
-              <View style={styles.noEstimation}>
-                <Ionicons name="receipt-outline" size={32} color={colors.border} />
-                <Text style={styles.noEstText}>
-                  {!hasEstimation
-                    ? 'Add an estimation first'
-                    : !est?.approvedByCustomer
-                      ? 'Approve the estimation to generate invoice'
-                      : 'No invoice yet'}
-                </Text>
-              </View>
-            </View>
+            <EmptyState
+              icon="receipt-outline"
+              title={!hasEstimation ? 'Add an estimation first' : !est?.approvedByCustomer ? 'Approve the estimation to generate invoice' : 'No invoice yet'}
+            />
           )}
-        </View>
+        </Card>
 
         {/* ── TIMELINE ── */}
         {/* Newest first, matching the web detail page. This is the audit trail
             for who moved the job and when — previously mobile-only users had
             no way to see it at all. */}
         {timeline.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Timeline</Text>
+          <Card title="Timeline" icon="time-outline">
             {/* testID so tests can scope to this list — the status names also
                 appear in the StatusStepper above. */}
-            <View style={styles.infoCard} testID="status-timeline">
+            <View testID="status-timeline">
               {timeline.map((entry, index) => {
                 const changedBy = typeof entry.changedBy === 'object' ? entry.changedBy : null;
                 const isLatest = index === 0;
@@ -668,7 +601,7 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
                 );
               })}
             </View>
-          </View>
+          </Card>
         )}
 
       </ScrollView>
@@ -699,49 +632,28 @@ export default function JobCardDetailScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: 50, paddingBottom: 16, paddingHorizontal: 16,
-    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted,
-  },
-  backButton: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: colors.textPrimary },
   scrollView: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 40 },
-  section: { marginBottom: 24 },
-  sectionTitle: {
-    fontSize: 14, fontWeight: 'bold', color: palette.gray600, marginBottom: 12,
-    textTransform: 'uppercase', letterSpacing: 0.5,
-  },
-  infoCard: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
-  infoRow: { flexDirection: 'row', alignItems: 'center' },
-  infoTextContainer: { marginLeft: 12 },
-  infoTitle: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  infoSubtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.surfaceMuted, marginVertical: 12 },
-  complaintRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10, gap: 8 },
-  priorityDot: { borderRadius: 4, borderWidth: 1, paddingHorizontal: 5, paddingVertical: 2, minWidth: 36, alignItems: 'center' },
-  priorityLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
-  complaintText: { fontSize: 14, color: colors.textSecondary, flex: 1 },
-  subLabel: { fontSize: 11, fontWeight: '700', color: colors.textFaint, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
+  stackedAction: { marginTop: 12 },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  infoTextContainer: { flex: 1 },
+  infoTitle: { fontFamily: fonts.display, fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
+  infoSubtitle: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
+  complaintRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10, gap: 10 },
+  complaintText: { flex: 1, fontSize: 14, lineHeight: 21, color: colors.textSecondary },
+  subLabel: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginBottom: 10 },
   detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginBottom: 4 },
   detailItem: { flex: 1, minWidth: '45%' },
-  detailLabel: { fontSize: 11, fontWeight: '700', color: colors.textFaint, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 2 },
-  detailValue: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  odometerEdit: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, alignSelf: 'flex-start', paddingVertical: 2 },
-  odometerEditText: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  requestCancelBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 10, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.danger },
-  requestCancelText: { fontSize: 13, fontWeight: '600', color: colors.danger },
-  requestedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.lg, backgroundColor: colors.warningSoft },
-  requestedChipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
+  detailLabel: { fontSize: 13, color: colors.textMuted, marginBottom: 2 },
+  detailValue: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  odometerEdit: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32 },
+  odometerEditText: { fontSize: 13, fontWeight: '700', color: colors.primary },
   requestedInline: { marginTop: 4, fontSize: 12, fontWeight: '700', color: colors.warning },
-  emptyText: { fontSize: 14, color: colors.textFaint, fontStyle: 'italic' },
-  notesBox: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.surfaceMuted },
-  notesTitle: { fontSize: 12, fontWeight: 'bold', color: colors.textMuted, marginBottom: 4 },
-  notesText: { fontSize: 14, color: colors.textSecondary, fontStyle: 'italic' },
+  emptyText: { fontSize: 14, color: colors.textMuted },
+  notesBox: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  notesTitle: { fontSize: 13, color: colors.textMuted, marginBottom: 2 },
+  notesText: { fontSize: 14, lineHeight: 21, color: colors.textSecondary },
 
   // Mechanic assignment
   mechanicBlock: { marginBottom: 4 },
@@ -752,93 +664,33 @@ const styles = StyleSheet.create({
   timelineRow: { flexDirection: 'row', gap: 12 },
   timelineRail: { alignItems: 'center', width: 16 },
   timelineDot: {
-    width: 10, height: 10, borderRadius: 5, marginTop: 4,
+    width: 10, height: 10, borderRadius: radius.full, marginTop: 4,
     backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.borderStrong,
   },
   timelineDotActive: { borderColor: colors.primary, backgroundColor: colors.primary },
   // Fills the gap between one dot and the next; the last entry has none.
-  timelineLine: { flex: 1, width: 1.5, backgroundColor: colors.surfaceMuted, marginVertical: 4 },
+  timelineLine: { flex: 1, width: 2, backgroundColor: colors.border, marginVertical: 4 },
   timelineBody: { flex: 1, paddingBottom: 16 },
   timelineHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   timelineStatus: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
   timelineStatusActive: { color: colors.primary },
-  timelineDate: { fontSize: 11, fontWeight: '700', color: colors.textFaint, textTransform: 'uppercase' },
-  timelineMeta: { fontSize: 12, color: colors.textFaint, marginTop: 2 },
-  timelineNotes: { fontSize: 13, color: palette.gray600, marginTop: 6, fontStyle: 'italic' },
+  timelineDate: { fontSize: 12, color: colors.textMuted },
+  timelineMeta: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  timelineNotes: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 6 },
 
-  // Estimation header
-  estHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  editEstBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: colors.primarySoftAlt, borderRadius: radius.lg, paddingHorizontal: 10, paddingVertical: 5,
-  },
-  editEstText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
 
   // Estimation items
-  estSubheading: {
-    fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase',
-    letterSpacing: 0.5, marginBottom: 8,
-  },
-  estItemRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.surfaceSunken,
+  estSubheading: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 },
+  estItemRow: { 
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+    paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border,
   },
   estItemName: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  estItemMeta: { fontSize: 12, color: colors.textFaint, marginTop: 1 },
-  estItemTotal: { fontSize: 14, fontWeight: 'bold', color: colors.textPrimary },
+  estItemMeta: { fontFamily: fonts.display, fontSize: 12, fontWeight: '400', color: colors.textMuted, marginTop: 1 },
+  estItemTotal: { fontFamily: fonts.display, fontSize: 14, fontWeight: '700', color: colors.textPrimary },
 
-  // Summary
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-  summaryLabel: { fontSize: 14, color: colors.textMuted },
-  summaryValue: { fontSize: 14, color: colors.textPrimary },
-  summaryLabelBold: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  summaryValueBold: { fontSize: 18, fontWeight: 'bold', color: colors.primary },
 
-  // Approved
-  approvedBanner: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    marginTop: 12, paddingVertical: 10, borderRadius: radius.lg,
-    backgroundColor: colors.successSoft, borderWidth: 1, borderColor: palette.green200,
-  },
-  approvedText: { fontSize: 14, fontWeight: '700', color: colors.success },
 
-  // Approve button
-  approveBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    marginTop: 12, paddingVertical: 12, borderRadius: radius.lg,
-    backgroundColor: colors.success,
-    shadowColor: colors.success, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3,
-  },
-  approveBtnText: { fontSize: 15, fontWeight: 'bold', color: colors.textOnPrimary },
 
-  // No estimation
-  noEstimation: { alignItems: 'center', paddingVertical: 24, gap: 8 },
-  noEstText: { fontSize: 14, color: colors.textFaint, fontWeight: '500' },
-  addEstBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4,
-    borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary,
-    borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 8,
-  },
-  addEstBtnText: { fontSize: 14, color: colors.primary, fontWeight: '600' },
 
-  // Invoice
-  invoiceCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-    borderWidth: 1, borderColor: colors.primarySoftAlt,
-  },
-  invoiceIcon: {
-    width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.primarySoftAlt,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  invoiceNumber: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
-  invoiceSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  generateBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.warning, borderRadius: radius.lg, paddingVertical: 14,
-    shadowColor: colors.warning, shadowOpacity: 0.3, shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 }, elevation: 4,
-  },
-  generateBtnText: { color: colors.textOnPrimary, fontSize: 16, fontWeight: 'bold' },
 });

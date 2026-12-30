@@ -1,13 +1,15 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import {
-  View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform,
-  Animated, Easing, ActivityIndicator, type DimensionValue, type StyleProp, type ViewStyle
+  View, StyleSheet, Modal, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform,
+  Animated, Easing, type DimensionValue, type StyleProp, type ViewStyle
 } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from './toastConfig';
+import Button from './Button';
 import { SHEET_MAX_WIDTH } from './ResponsiveScreen';
-import { colors, radius } from '../theme';
+import { colors, fonts } from '../theme';
 
 /**
  * The one bottom sheet.
@@ -129,8 +131,8 @@ export default function BottomSheet({
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text style={styles.title} numberOfLines={1}>{title}</Text>
-            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
-              <Ionicons name="close" size={24} color={colors.textMuted} />
+            <TouchableOpacity onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+              <Ionicons name="close" size={22} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
           {body}
@@ -158,32 +160,13 @@ interface SheetActionsProps {
 export function SheetActions({
   onCancel, onConfirm, confirmLabel, cancelLabel = 'Cancel', loading, disabled, tone = 'primary', testID
 }: SheetActionsProps) {
-  const inert = loading || disabled;
   return (
     <>
-      <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} disabled={loading} accessibilityRole="button">
-        <Text style={styles.cancelBtnText}>{cancelLabel}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={[styles.confirmBtn, TONE_STYLE[tone], inert && { opacity: 0.6 }]}
-        onPress={onConfirm}
-        disabled={inert}
-        accessibilityRole="button"
-        testID={testID}
-      >
-        {loading
-          ? <ActivityIndicator color={colors.textOnPrimary} size="small" />
-          : <Text style={styles.confirmBtnText}>{confirmLabel}</Text>}
-      </TouchableOpacity>
+      <Button label={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} style={styles.cancelBtn} />
+      <Button label={confirmLabel} variant={tone} onPress={onConfirm} loading={loading} disabled={disabled} style={styles.confirmBtn} testID={testID} />
     </>
   );
 }
-
-const TONE_STYLE = {
-  primary: { backgroundColor: colors.primary },
-  success: { backgroundColor: colors.success },
-  danger: { backgroundColor: colors.danger }
-} as const;
 
 const styles = StyleSheet.create({
   // The overlay itself is transparent — the dim is a separate absolutely
@@ -191,25 +174,19 @@ const styles = StyleSheet.create({
   // sheet sitting on top of it.
   overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    width: '100%',
-    maxWidth: SHEET_MAX_WIDTH
+  sheet: { 
+    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
+    width: '100%', maxWidth: SHEET_MAX_WIDTH
   },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center', marginTop: 12 },
+  handle: { width: 40, height: 3, backgroundColor: colors.surfaceSunken, alignSelf: 'center', marginTop: 10 },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12,
-    padding: 20, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted
+    paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border
   },
-  title: { flex: 1, fontSize: 17, fontWeight: 'bold', color: colors.textPrimary },
+  title: { flex: 1, fontFamily: fonts.display, fontSize: 18, fontWeight: '700', letterSpacing: -0.2, color: colors.textPrimary },
   bodyScroll: { flexShrink: 1 },
   body: { padding: 20 },
-  footer: { flexDirection: 'row', gap: 12, padding: 20, borderTopWidth: 1, borderTopColor: colors.surfaceMuted },
-  // The pair every form sheet already drew, verbatim, so nothing changes look.
-  cancelBtn: { flex: 1, padding: 14, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
-  cancelBtnText: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
-  confirmBtn: { flex: 1.5, padding: 14, borderRadius: radius.lg, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  confirmBtnText: { fontSize: 15, fontWeight: 'bold', color: colors.textOnPrimary }
+  footer: { flexDirection: 'row', gap: 12, padding: 20, borderTopWidth: 1, borderTopColor: colors.border },
+  cancelBtn: { flex: 1 },
+  confirmBtn: { flex: 1.5 },
 });

@@ -1,26 +1,24 @@
 import React, { ComponentProps } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import type { ToastConfig, ToastConfigParams } from 'react-native-toast-message';
 import { SHEET_MAX_WIDTH } from './ResponsiveScreen';
-import { colors, radius } from '../theme';
+import { colors, palette } from '../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 interface Variant {
   accent: string;
-  tint: string;
   icon: IconName;
 }
 
-// Colours reuse the app's semantic tokens from src/theme.ts: colors.primary,
-// colors.success, colors.danger, colors.warning — with the same
-// tint-behind-icon treatment used for icon containers elsewhere.
+// Toasts sit on ink, as on web, so the accents are the lit ends of each hue.
 const VARIANTS: Record<string, Variant> = {
-  success: { accent: colors.success, tint: colors.successSoft, icon: 'checkmark-circle' },
-  error:   { accent: colors.danger, tint: colors.dangerSoft, icon: 'alert-circle' },
-  info:    { accent: colors.primary, tint: colors.primarySoft, icon: 'information-circle' },
-  warning: { accent: colors.warning, tint: colors.warningSoft, icon: 'warning' },
+  success: { accent: palette.emerald500, icon: 'checkmark-circle' },
+  error:   { accent: palette.red400, icon: 'alert-circle' },
+  info:    { accent: palette.blue400, icon: 'information-circle' },
+  warning: { accent: palette.amber500, icon: 'warning' },
 };
 
 // Fallback headline when a caller supplied only one string. Deliberately
@@ -50,12 +48,7 @@ function ThemedToast({ text1, text2, variant, hide }: ThemedToastProps) {
 
   return (
     <View style={styles.card}>
-      {/* Colored accent rail — type is readable at a glance. */}
-      <View style={[styles.accent, { backgroundColor: v.accent }]} />
-
-      <View style={[styles.iconWrap, { backgroundColor: v.tint }]}>
-        <Ionicons name={v.icon} size={20} color={v.accent} />
-      </View>
+      <Ionicons name={v.icon} size={22} color={v.accent} />
 
       <View style={styles.textWrap}>
         {title ? (
@@ -76,7 +69,7 @@ function ThemedToast({ text1, text2, variant, hide }: ThemedToastProps) {
         style={styles.closeBtn}
         accessibilityLabel="Dismiss notification"
       >
-        <Ionicons name="close" size={16} color={colors.textFaint} />
+        <Ionicons name="close" size={18} color={colors.onInkMuted} />
       </TouchableOpacity>
     </View>
   );
@@ -98,55 +91,14 @@ export const toastConfig: ToastConfig = {
 };
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    width: '92%',
-    maxWidth: SHEET_MAX_WIDTH,
-    minHeight: 60,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 12,
-    paddingRight: 10,
-    overflow: 'hidden',
-    // Same warm ambient elevation as cards everywhere else.
-    shadowColor: colors.shadowAmbient,
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
+  card: { 
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12,
+    width: '92%', maxWidth: SHEET_MAX_WIDTH, minHeight: 56, paddingVertical: 12, paddingHorizontal: 14,
+    backgroundColor: colors.ink, borderWidth: 1, borderColor: colors.inkRule,
   },
-  accent: {
-    width: 4,
-    alignSelf: 'stretch',
-    marginRight: 12,
-  },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  textWrap: {
-    flex: 1,
-    paddingRight: 4,
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  message: {
-    fontSize: 12,
-    color: colors.textMuted,
-    lineHeight: 17,
-    marginTop: 2,
-  },
+  textWrap: { flex: 1 },
+  title: { fontSize: 14, fontWeight: '700', color: colors.onInk },
+  message: { fontSize: 13, color: colors.onInkMuted, lineHeight: 18, marginTop: 2 },
   closeBtn: {
     padding: 4,
   },

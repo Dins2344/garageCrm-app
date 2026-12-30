@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { currentMonthKey, monthLabel, shiftMonth } from '../utils/months';
 import { colors, radius } from '../theme';
@@ -50,9 +51,9 @@ export default function MonthStepper({ value, onChange, locale, max = currentMon
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong,
   },
-  btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  btn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   btnDisabled: { opacity: 0.35 },
   label: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
 });

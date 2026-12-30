@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, fonts } from '../theme';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DAYS   = ['Su','Mo','Tu','We','Th','Fr','Sa'];
@@ -69,11 +70,11 @@ export default function CalendarModal({ visible, selected, onSelect, onClose, di
         <TouchableOpacity style={cal.card} activeOpacity={1}>
           {/* Header */}
           <View style={cal.header}>
-            <TouchableOpacity onPress={prevMonth} style={cal.navBtn}>
+            <TouchableOpacity onPress={prevMonth} style={cal.navBtn} accessibilityRole="button" accessibilityLabel="Previous month">
               <Ionicons name="chevron-back" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
             <Text style={cal.monthTitle}>{MONTHS[viewMonth]} {viewYear}</Text>
-            <TouchableOpacity onPress={nextMonth} style={cal.navBtn}>
+            <TouchableOpacity onPress={nextMonth} style={cal.navBtn} accessibilityRole="button" accessibilityLabel="Next month">
               <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -119,13 +120,13 @@ export default function CalendarModal({ visible, selected, onSelect, onClose, di
 
 const cal = StyleSheet.create({
   overlay:        { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', alignItems: 'center' },
-  card:           { backgroundColor: colors.surface, borderRadius: radius.xl, padding: 20, width: 320, shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  card:           { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 20, width: 340, maxWidth: '92%' },
   header:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  navBtn:         { padding: 6 },
-  monthTitle:     { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  navBtn:         { padding: 12, margin: -6 },
+  monthTitle:     { fontFamily: fonts.display, fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   dayRow:         { flexDirection: 'row', marginBottom: 4 },
   dayLabel:       { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: colors.textFaint, paddingVertical: 4 },
-  cell:           { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, margin: 1 },
+  cell:           { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   cellSelected:   { backgroundColor: colors.primary },
   cellDisabled:   { opacity: 0.3 },
   cellText:       { fontSize: 14, color: colors.textPrimary, fontWeight: '500' },

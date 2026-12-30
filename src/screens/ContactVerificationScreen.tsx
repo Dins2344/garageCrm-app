@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { useAuth } from '../context/AuthContext';
+import Badge from '../components/Badge';
+import Button from '../components/Button';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import VerifyCodeSheet from '../components/VerifyCodeSheet';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { VerificationChannel } from '../types/models';
-import { colors, palette, radius } from '../theme';
+import { colors, radius } from '../theme';
 
 type Props = RootStackScreenProps<'ContactVerification'>;
 
@@ -80,27 +83,14 @@ function VerificationRow({ icon, label, value, verifiedAt, onVerify, last }: {
   const verified = !!verifiedAt;
   return (
     <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
-      <View style={styles.rowIcon}><Ionicons name={icon} size={18} color={colors.textMuted} /></View>
+      <Ionicons name={icon} size={22} color={colors.primary} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.rowLabel}>{label}</Text>
         <Text style={styles.rowValue} numberOfLines={1}>{value || '—'}</Text>
-      </View>
-      <View style={[styles.badge, verified ? styles.badgeOk : styles.badgePending]}>
-        <Text style={[styles.badgeText, verified ? styles.badgeTextOk : styles.badgeTextPending]}>
-          {verified ? 'Verified' : 'Not verified'}
-        </Text>
+        <View style={styles.status}><Badge label={verified ? 'Verified' : 'Not verified'} tone={verified ? 'success' : 'warning'} /></View>
       </View>
       {!verified && (
-        <TouchableOpacity
-          style={styles.verifyBtn}
-          onPress={onVerify}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={`Verify ${label.toLowerCase()}`}
-          testID={`verify-${label.toLowerCase()}`}
-        >
-          <Text style={styles.verifyBtnText}>Verify</Text>
-        </TouchableOpacity>
+        <Button label="Verify" accessibilityLabel={`Verify ${label.toLowerCase()}`} variant="secondary" size="sm" onPress={onVerify} testID={`verify-${label.toLowerCase()}`} />
       )}
     </View>
   );
@@ -109,25 +99,16 @@ function VerificationRow({ icon, label, value, verifiedAt, onVerify, last }: {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
-  intro: { fontSize: 14, color: colors.textSecondary, lineHeight: 20, marginBottom: 16 },
+  intro: { fontSize: 15, lineHeight: 22, color: colors.textSecondary, marginBottom: 16 },
   card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 16,
   },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted
+  row: { 
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  rowIcon: { width: 36, height: 36, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, justifyContent: 'center', alignItems: 'center' },
-  rowLabel: { fontSize: 12, color: colors.textMuted },
-  rowValue: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.xs, borderWidth: 1 },
-  badgeOk: { backgroundColor: colors.successSoft, borderColor: colors.success },
-  badgePending: { backgroundColor: colors.warningSoft, borderColor: colors.warning },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  badgeTextOk: { color: palette.emerald700 },
-  badgeTextPending: { color: palette.amber800 },
-  verifyBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong },
-  verifyBtnText: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
-  footnote: { fontSize: 12, color: colors.textFaint, lineHeight: 18, marginTop: 16 }
+  status: { marginTop: 6 },
+  rowLabel: { fontSize: 13, color: colors.textMuted },
+  rowValue: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  footnote: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginTop: 16 }
 });

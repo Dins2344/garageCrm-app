@@ -1,9 +1,10 @@
 import React, { useState, useCallback, ComponentProps } from 'react';
 import { formatMoney, formatNumber, formatDate as fmtDate } from '../utils/format';
 import {
-  View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, TouchableOpacity,
-  Modal, SafeAreaView, StatusBar, Platform
+  View, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, TouchableOpacity,
+  SafeAreaView, StatusBar, Platform
 } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet from '../components/BottomSheet';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,21 +13,22 @@ import { useAuth } from '../context/AuthContext';
 import { useGarage } from '../context/GarageContext';
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import Toast from 'react-native-toast-message';
+import Card from '../components/Card';
 import WebAppBanner from '../components/WebAppBanner';
-import ResponsiveScreen, { SHEET_MAX_WIDTH } from '../components/ResponsiveScreen';
+import ResponsiveScreen from '../components/ResponsiveScreen';
 import { TAB_BAR_CLEARANCE } from '../components/FloatingTabBar';
 import type { MainTabScreenProps } from '../types/navigation';
 import type { Garage, Role } from '../types/models';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 type Props = MainTabScreenProps<'Home'>;
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 interface ShortcutItem {
+  /** The one committing action on the grid, on signal orange. */
+  accent?: boolean;
   label: string;
   icon: IconName;
-  color: string;
-  bg: string;
   onPress: () => void;
   roles?: Role[];
 }
@@ -66,9 +68,7 @@ function BranchSwitcher({ garages, activeGarageId, onSwitch }: BranchSwitcherPro
   return (
     <>
       <TouchableOpacity style={styles.branchSwitcher} activeOpacity={0.7} onPress={() => setVisible(true)}>
-        <View style={styles.branchSwitcherIcon}>
-          <Ionicons name="business" size={16} color={colors.primary} />
-        </View>
+        <Ionicons name="business-outline" size={20} color={colors.primary} />
         <View style={{ flex: 1 }}>
           <Text style={styles.branchSwitcherLabel}>Active Branch</Text>
           <Text style={styles.branchSwitcherName} numberOfLines={1}>{activeGarage?.name || 'Select branch'}</Text>
@@ -160,18 +160,18 @@ export default function HomeScreen({ navigation }: Props) {
   const remindersCount = stats?.upcomingReminders?.length || 0;
 
   // A full grid rather than a trimmed one: tapping a big labelled tile is the
-  // fastest way into a section even when the dock also has it, and the row
+  // fastest way into a section even when the tab bar also has it, and the row
   // wraps, so extra entries cost nothing but a second line.
   const quickActions: ShortcutItem[] = [
-    { label: 'New Job Card', icon: 'add-circle', color: colors.primary, bg: colors.primarySoft, onPress: () => navigation.navigate('CreateJobCard'), roles: ['owner', 'admin', 'service_advisor'] },
-    { label: 'Job Cards', icon: 'clipboard', color: palette.violet500, bg: palette.violet50, onPress: () => navigation.navigate('JobCards') },
-    { label: 'Vehicles', icon: 'car-sport', color: colors.success, bg: palette.green50, onPress: () => navigation.navigate('Vehicles') },
-    { label: 'Customers', icon: 'people', color: colors.warning, bg: colors.warningSoft, onPress: () => navigation.navigate('Customers'), roles: ['owner', 'admin', 'service_advisor', 'receptionist'] },
-    { label: 'Invoices', icon: 'document-text', color: palette.pink500, bg: palette.pink50, onPress: () => navigation.navigate('Invoices') },
-    { label: 'Requests', icon: 'file-tray-full', color: colors.warning, bg: colors.warningSoft, onPress: () => navigation.navigate('Requests') },
-    { label: 'Dashboard', icon: 'bar-chart', color: palette.sky500, bg: palette.sky50, onPress: () => navigation.navigate('Dashboard') },
-    { label: 'Staff', icon: 'people-circle', color: palette.cyan500, bg: palette.cyan50, onPress: () => navigation.navigate('Staff'), roles: ['owner', 'admin'] },
-    { label: 'Settings', icon: 'settings', color: colors.textMuted, bg: colors.surfaceMuted, onPress: () => navigation.navigate('Settings') },
+    { label: 'New Job Card', icon: 'add-circle', accent: true, onPress: () => navigation.navigate('CreateJobCard'), roles: ['owner', 'admin', 'service_advisor'] },
+    { label: 'Job Cards', icon: 'clipboard', onPress: () => navigation.navigate('JobCards') },
+    { label: 'Vehicles', icon: 'car-sport', onPress: () => navigation.navigate('Vehicles') },
+    { label: 'Customers', icon: 'people', onPress: () => navigation.navigate('Customers'), roles: ['owner', 'admin', 'service_advisor', 'receptionist'] },
+    { label: 'Invoices', icon: 'document-text', onPress: () => navigation.navigate('Invoices') },
+    { label: 'Requests', icon: 'file-tray-full', onPress: () => navigation.navigate('Requests') },
+    { label: 'Dashboard', icon: 'bar-chart', onPress: () => navigation.navigate('Dashboard') },
+    { label: 'Staff', icon: 'people-circle', onPress: () => navigation.navigate('Staff'), roles: ['owner', 'admin'] },
+    { label: 'Settings', icon: 'settings', onPress: () => navigation.navigate('Settings') },
   ];
 
   const visibleQuickActions = quickActions.filter(item => !item.roles || hasRole(...item.roles));
@@ -223,7 +223,7 @@ export default function HomeScreen({ navigation }: Props) {
       key: 'reminders',
       show: remindersCount > 0,
       icon: 'calendar',
-      color: palette.violet500,
+      color: colors.primary,
       title: `${remindersCount} service${remindersCount > 1 ? 's' : ''} due soon`,
       // No destination: there is no reminders screen in the app yet, and a row
       // that looks tappable but goes nowhere is worse than a plain one.
@@ -286,9 +286,7 @@ export default function HomeScreen({ navigation }: Props) {
           what that hero contributed that this block didn't. */}
       {attentionItems.length === 0 ? (
         <View style={styles.allClearCard} testID="all-clear">
-          <View style={[styles.attentionIcon, { backgroundColor: palette.successWash }]}>
-            <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-          </View>
+          <Ionicons name="checkmark-circle" size={22} color={colors.success} />
           <View style={{ flex: 1 }}>
             <Text style={styles.attentionTitle}>All clear</Text>
             <Text style={styles.attentionSub}>
@@ -299,8 +297,7 @@ export default function HomeScreen({ navigation }: Props) {
           </View>
         </View>
       ) : (
-        <View style={styles.attentionCard} testID="needs-attention">
-          <Text style={styles.attentionHeading}>Needs Attention</Text>
+        <Card title="Needs Attention" noPadding testID="needs-attention">
           {attentionItems.map((item, index) => {
             const rowStyle = [
               styles.attentionRow,
@@ -308,15 +305,13 @@ export default function HomeScreen({ navigation }: Props) {
             ];
             const body = (
               <>
-                <View style={[styles.attentionIcon, { backgroundColor: `${item.color}18` }]}>
-                  <Ionicons name={item.icon} size={20} color={item.color} />
-                </View>
+                <Ionicons name={item.icon} size={22} color={item.color} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.attentionTitle}>{item.title}</Text>
                   <Text style={styles.attentionSub}>{item.subtitle}</Text>
                 </View>
                 {/* Chevron only where tapping actually goes somewhere. */}
-                {item.onPress && <Ionicons name="chevron-forward" size={18} color={palette.grayBorderSoft} />}
+                {item.onPress && <Ionicons name="chevron-forward" size={18} color={colors.borderStrong} />}
               </>
             );
 
@@ -328,18 +323,22 @@ export default function HomeScreen({ navigation }: Props) {
               <View key={item.key} style={rowStyle}>{body}</View>
             );
           })}
-        </View>
+        </Card>
       )}
 
       {/* ── Quick Actions ── */}
       <Text style={styles.sectionTitle}>Quick Actions</Text>
       <View style={styles.shortcutRow} testID="quick-actions">
         {visibleQuickActions.map(item => (
-          <TouchableOpacity key={item.label} style={styles.shortcutItem} activeOpacity={0.7} onPress={item.onPress}>
-            <View style={[styles.shortcutIconWrap, { backgroundColor: item.bg }]}>
-              <Ionicons name={item.icon} size={24} color={item.color} />
-            </View>
-            <Text style={styles.shortcutLabel} numberOfLines={1}>{item.label}</Text>
+          <TouchableOpacity
+            key={item.label}
+            style={[styles.shortcutItem, item.accent && styles.shortcutItemAccent]}
+            activeOpacity={0.7}
+            onPress={item.onPress}
+            accessibilityRole="button"
+          >
+            <Ionicons name={item.icon} size={22} color={item.accent ? colors.onAccent : colors.primary} />
+            <Text style={[styles.shortcutLabel, item.accent && styles.shortcutLabelAccent]} numberOfLines={1}>{item.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -351,32 +350,24 @@ export default function HomeScreen({ navigation }: Props) {
       <Text style={styles.sectionTitle}>Today</Text>
       <View style={styles.statsGrid}>
         <TouchableOpacity style={styles.statCard} activeOpacity={0.7} onPress={() => navigation.navigate('JobCards')}>
-          <View style={[styles.statIcon, { backgroundColor: `${colors.info}15` }]}>
-            <Ionicons name="clipboard-outline" size={16} color={colors.info} />
-          </View>
+          <Ionicons name="clipboard-outline" size={18} color={colors.primary} />
+          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{activeJobCards}</Text>
           <Text style={styles.statLabel}>Active Job Cards</Text>
-          <Text style={styles.statValue}>{activeJobCards}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.statCard} activeOpacity={0.7} onPress={() => navigation.navigate('JobCards')}>
-          <View style={[styles.statIcon, { backgroundColor: `${palette.violet500}15` }]}>
-            <Ionicons name="add-circle-outline" size={16} color={palette.violet500} />
-          </View>
+          <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
+          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{stats?.overview?.todayJobCards || 0}</Text>
           <Text style={styles.statLabel}>New Jobs Today</Text>
-          <Text style={styles.statValue}>{stats?.overview?.todayJobCards || 0}</Text>
         </TouchableOpacity>
         <View style={styles.statCard}>
-          <View style={[styles.statIcon, { backgroundColor: `${colors.success}15` }]}>
-            <Ionicons name="cash-outline" size={16} color={colors.success} />
-          </View>
+          <Ionicons name="cash-outline" size={18} color={colors.primary} />
+          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{formatCurrency(stats?.revenue?.today)}</Text>
           <Text style={styles.statLabel}>Today's Revenue</Text>
-          <Text style={styles.statValue}>{formatCurrency(stats?.revenue?.today)}</Text>
         </View>
         <View style={styles.statCard}>
-          <View style={[styles.statIcon, { backgroundColor: `${colors.warning}15` }]}>
-            <Ionicons name="calendar-outline" size={16} color={colors.warning} />
-          </View>
+          <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{formatCurrency(stats?.revenue?.month)}</Text>
           <Text style={styles.statLabel}>This Month</Text>
-          <Text style={styles.statValue}>{formatCurrency(stats?.revenue?.month)}</Text>
         </View>
       </View>
 
@@ -429,7 +420,6 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    // Extra clearance for the floating dock tab bar.
     paddingBottom: TAB_BAR_CLEARANCE + 20,
   },
   loadingContainer: {
@@ -454,78 +444,33 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontWeight: '500',
   },
-  greetingBold: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: colors.textPrimary,
-    marginTop: 2,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 12,
+  greetingBold: { fontFamily: fonts.display, fontSize: 24, fontWeight: '800', letterSpacing: -0.4, color: colors.textPrimary, marginTop: 2 },
+  avatar: { 
+    width: 44, height: 44, borderRadius: radius.full, marginLeft: 12,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink,
   },
   bell: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  bellBadge: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
+  bellBadge: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   bellBadgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: '700' },
   avatarText: {
     color: colors.textOnPrimary,
-    fontSize: 17,
+    fontFamily: fonts.display, fontSize: 17,
     fontWeight: 'bold',
   },
 
   // Branch switcher (owners only)
-  branchSwitcher: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingHorizontal: 12,
-    height: 56,
-    marginBottom: 16,
+  branchSwitcher: { 
+    flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingHorizontal: 14, marginBottom: 16,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
   },
-  branchSwitcherIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
-    justifyContent: 'center',
-    alignItems: 'center',
+  branchSwitcherLabel: { fontSize: 12, color: colors.textMuted },
+  branchSwitcherName: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, marginTop: 1 },
+  sheetList: { paddingHorizontal: 0, paddingVertical: 0 },
+  branchOption: { 
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 12, paddingHorizontal: 20,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  branchSwitcherLabel: {
-    fontSize: 11,
-    color: colors.textFaint,
-    fontWeight: '600',
-  },
-  branchSwitcherName: {
-    fontSize: 14,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    marginTop: 1,
-  },
-  sheetList: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  branchOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    marginVertical: 2,
-  },
-  branchOptionActive: {
-    backgroundColor: colors.primarySoftAlt,
-  },
+  branchOptionActive: { backgroundColor: colors.surfaceMuted },
   branchOptionText: {
     flex: 1,
     fontSize: 15,
@@ -539,123 +484,43 @@ const styles = StyleSheet.create({
 
 
   // Section titles
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.textPrimary,
-    marginBottom: 12,
-    marginTop: 4,
-  },
+  sectionTitle: { fontFamily: fonts.display, fontSize: 18, fontWeight: '700', letterSpacing: -0.2, color: colors.textPrimary, marginTop: 8, marginBottom: 12 },
 
-  // Shortcuts
-  shortcutRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 20,
+  // Shortcuts: one ruled grid. The one-pixel gaps over a rule-coloured ground
+  // are the dividers.
+  shortcutRow: { 
+    flexDirection: 'row', flexWrap: 'wrap', gap: 1, marginBottom: 20,
+    backgroundColor: colors.border, borderWidth: 1, borderColor: colors.border,
   },
-  shortcutItem: {
-    width: 74,
-    alignItems: 'center',
-  },
-  shortcutIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  shortcutLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
+  shortcutItem: { flexGrow: 1, flexBasis: '32%', minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.surface },
+  shortcutItemAccent: { backgroundColor: colors.accent },
+  shortcutLabelAccent: { color: colors.onAccent, fontWeight: '700' },
+  shortcutLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' },
 
   // Needs Attention
-  // Replaces the old single-purpose reminder card. That one was a solid amber
-  // block that shouted louder than the status hero above it while being the
-  // only thing on the screen you couldn't tap; this is a neutral card whose
-  // rows carry their own colour, so several can coexist without competing.
-  attentionCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 4,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: palette.boneCool,
-    shadowColor: colors.shadowAmbient,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+  // A single row with no heading: "nothing to do" should not take as much room
+  // as a list of work.
+  allClearCard: { 
+    flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, marginBottom: 20,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
-  // Same shell as attentionCard but a single centred row and no heading — a
-  // quiet "nothing to do" state shouldn't take as much room as a list of work.
-  allClearCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: palette.boneCool,
-    shadowColor: colors.shadowAmbient,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  attentionHeading: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textFaint,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 10,
-  },
-  attentionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.boneAlt,
+  attentionRow: { 
+    flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, paddingHorizontal: 16,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
   },
   attentionRowLast: {
     borderBottomWidth: 0,
   },
-  attentionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  attentionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  attentionSub: {
-    fontSize: 12,
-    color: colors.textFaint,
-    marginTop: 2,
-  },
+  attentionTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  attentionSub: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
 
   // Business totals
   totalsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: 18,
     borderWidth: 1,
-    borderColor: palette.boneCool,
+    borderColor: colors.border,
     paddingVertical: 16,
     marginBottom: 20,
   },
@@ -667,18 +532,14 @@ const styles = StyleSheet.create({
   totalDivider: {
     width: 1,
     alignSelf: 'stretch',
-    backgroundColor: palette.boneCool,
+    backgroundColor: colors.border,
   },
   totalValue: {
-    fontSize: 20,
+    fontFamily: fonts.display, fontSize: 20,
     fontWeight: 'bold',
     color: colors.textPrimary,
   },
-  totalLabel: {
-    fontSize: 12,
-    color: colors.textFaint,
-    fontWeight: '600',
-  },
+  totalLabel: { fontSize: 13, color: colors.textMuted },
 
   // Stats grid
   statsGrid: {
@@ -688,35 +549,11 @@ const styles = StyleSheet.create({
   },
   statCard: {
     width: '48%',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
     borderRadius: radius.lg,
     padding: 16,
     marginBottom: 16,
-    shadowColor: colors.shadowAmbient,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
   },
-  // A tinted icon chip carries the meaning the old coloured left edge did,
-  // the way Quick Actions and Needs Attention already do it.
-  statIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  statLabel: {
-    fontSize: 13,
-    color: colors.textMuted,
-    fontWeight: '500',
-    marginBottom: 8,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.textStrong,
-  },
+  statLabel: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  statValue: { fontFamily: fonts.display, fontSize: 20, fontWeight: '800', color: colors.textPrimary, marginTop: 10 },
 });

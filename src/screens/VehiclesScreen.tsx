@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
-  ActivityIndicator, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert,
+  View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, ScrollView, Alert,
   KeyboardTypeOptions, ListRenderItem
 } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { useForm, useController, Controller, type Control, type FieldValues, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ControlledPicker } from '../components/FormControls';
@@ -19,17 +19,19 @@ import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
 import { useGarage } from '../context/GarageContext';
 import { useGlobalLoader } from '../context/GlobalLoaderContext';
-import ResponsiveScreen, { SHEET_MAX_WIDTH } from '../components/ResponsiveScreen';
-import { TAB_BAR_CLEARANCE } from '../components/FloatingTabBar';
+import Badge from '../components/Badge';
+import EmptyState from '../components/EmptyState';
+import Fab, { FAB_CLEARANCE } from '../components/Fab';
+import IconButton from '../components/IconButton';
+import SearchBox from '../components/SearchBox';
+import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { MainTabScreenProps } from '../types/navigation';
 import type { Customer, Vehicle, FuelType } from '../types/models';
 import { vehicleSchema, type VehicleFormValues, type VehicleFormOutput } from '../utils/validation';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, tones } from '../theme';
 
 type Props = MainTabScreenProps<'Vehicles'>;
-
-const FUEL_COLOR: Partial<Record<FuelType, string>> = { petrol: colors.danger, diesel: colors.info, electric: colors.success, hybrid: palette.violet500, cng: colors.warning };
 
 const BLANK: VehicleFormValues = { licensePlate: '', make: '', model: '', year: '', color: '', fuelType: 'petrol', customer: '' };
 
@@ -50,11 +52,7 @@ function CustomerPicker({ customers, value, onChange, error }: CustomerPickerPro
 
   return (
     <View>
-      <View style={s.searchRow}>
-        <Ionicons name="search" size={16} color={colors.textFaint} style={{ marginRight: 6 }} />
-        <TextInput style={s.searchInput} value={query} onChangeText={setQuery}
-          placeholder="Search customer by name or phone..." placeholderTextColor={colors.textFaint} />
-      </View>
+      <SearchBox containerStyle={s.searchRow} value={query} onChangeText={setQuery} placeholder="Search customer by name or phone..." />
       <ScrollView style={s.customerList} nestedScrollEnabled>
         {filtered.slice(0, 30).map(c => (
           <TouchableOpacity key={c._id} style={[s.customerOption, value === c._id && s.customerSelected]}
@@ -214,7 +212,7 @@ function VehicleModal({ visible, onClose, onSave, editing, customers }: VehicleM
           { value: 'diesel', label: 'Diesel', color: colors.info },
           { value: 'cng', label: 'CNG', color: colors.warning },
           { value: 'electric', label: 'Electric', color: colors.success },
-          { value: 'hybrid', label: 'Hybrid', color: palette.violet500 },
+          { value: 'hybrid', label: 'Hybrid', color: tones.purple.fg },
         ]}
       />
     </BottomSheet>
@@ -315,22 +313,18 @@ export default function VehiclesScreen({ navigation }: Props) {
   // on every keystroke in the search box — see CONTRIBUTING.md Performance Conventions.
   const renderItem: ListRenderItem<Vehicle> = useCallback(({ item: v }) => {
     const fuel = (v.fuelType?.toLowerCase() || 'petrol') as FuelType;
-    const fuelColor = FUEL_COLOR[fuel] || colors.textMuted;
     const owner = typeof v.customer === 'object' ? v.customer : null;
     return (
       <TouchableOpacity style={s.card} activeOpacity={0.8}
         onPress={() => navigation.navigate('VehicleDetail', { id: v._id })}>
         <View style={s.cardTop}>
-          <View style={s.vehicleIcon}><Ionicons name="car-sport-outline" size={24} color={colors.primary} /></View>
+          <Ionicons name="car-sport-outline" size={24} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Text style={s.plate}>{v.licensePlate}</Text>
             <Text style={s.makeModel}>{v.make} {v.model}{v.year ? ` (${v.year})` : ''}</Text>
           </View>
-          <View style={[s.fuelBadge, { backgroundColor: `${fuelColor}18` }]}>
-            <Text style={[s.fuelText, { color: fuelColor }]}>{fuel}</Text>
-          </View>
+          <Badge label={fuel} />
         </View>
-        <View style={s.divider} />
         <View style={s.cardFooter}>
           <View style={s.metaRow}>
             <Ionicons name="person-outline" size={13} color={colors.textFaint} />
@@ -339,13 +333,9 @@ export default function VehiclesScreen({ navigation }: Props) {
           {v.color && <View style={s.metaRow}><Ionicons name="color-palette-outline" size={13} color={colors.textFaint} /><Text style={s.metaText}>{v.color}</Text></View>}
           {canManage && (
             <View style={s.actionGroup}>
-              <TouchableOpacity style={s.actionBtn} onPress={() => { setEditing(v); setModalVisible(true); }}>
-                <Ionicons name="pencil-outline" size={15} color={colors.primary} />
-              </TouchableOpacity>
+              <IconButton icon="pencil-outline" label="Edit vehicle" onPress={() => { setEditing(v); setModalVisible(true); }} />
               {canDelete && (
-                <TouchableOpacity style={[s.actionBtn, { backgroundColor: palette.red100 }]} onPress={() => handleDelete(v)}>
-                  <Ionicons name="trash-outline" size={15} color={colors.danger} />
-                </TouchableOpacity>
+                <IconButton icon="trash-outline" label="Delete vehicle" tone="danger" onPress={() => handleDelete(v)} />
               )}
             </View>
           )}
@@ -360,12 +350,7 @@ export default function VehiclesScreen({ navigation }: Props) {
   return (
     <ResponsiveScreen>
     <View style={s.container}>
-      <View style={s.searchBox}>
-        <Ionicons name="search" size={20} color={colors.textFaint} style={{ marginRight: 8 }} />
-        <TextInput style={s.searchInput2} placeholder="Search plate, make, model or customer..." value={search}
-          onChangeText={setSearch} placeholderTextColor={colors.textFaint} />
-        {search ? <TouchableOpacity onPress={() => setSearch('')}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></TouchableOpacity> : null}
-      </View>
+      <SearchBox containerStyle={s.searchBox} placeholder="Search plate, make, model or customer..." value={search} onChangeText={setSearch} />
 
       {loading ? (
         <View style={s.loading}><ActivityIndicator size="large" color={colors.primary} /></View>
@@ -376,19 +361,13 @@ export default function VehiclesScreen({ navigation }: Props) {
           onEndReached={() => { if (hasMore.current && !inFlight.current) fetchVehicles(page + 1); }}
           onEndReachedThreshold={0.5}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Ionicons name="car-outline" size={52} color={colors.border} />
-              <Text style={s.emptyTitle}>No Vehicles Found</Text>
-              <Text style={s.emptySub}>{search ? 'Try a different search' : 'Add your first vehicle'}</Text>
-            </View>
+            <EmptyState icon="car-outline" title="No Vehicles Found" message={search ? 'Try a different search' : 'Add your first vehicle'} />
           }
         />
       )}
 
       {canManage && (
-        <TouchableOpacity style={s.fab} onPress={() => { setEditing(null); setModalVisible(true); }}>
-          <Ionicons name="add" size={28} color={colors.textOnPrimary} />
-        </TouchableOpacity>
+        <Fab label="Add vehicle" onPress={() => { setEditing(null); setModalVisible(true); }} testID="add-vehicle-fab" />
       )}
 
       <VehicleModal visible={modalVisible} onClose={() => setModalVisible(false)}
@@ -400,45 +379,41 @@ export default function VehiclesScreen({ navigation }: Props) {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, margin: 16, marginBottom: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 12 },
-  searchInput2: { flex: 1, height: 44, fontSize: 15, color: colors.textStrong },
-  list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: TAB_BAR_CLEARANCE + 20 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginBottom: 10, shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  vehicleIcon: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.primarySoft, justifyContent: 'center', alignItems: 'center' },
-  plate: { fontSize: 17, fontWeight: 'bold', color: colors.textPrimary, letterSpacing: 0.5 },
-  makeModel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  fuelBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },
-  fuelText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
-  divider: { height: 1, backgroundColor: colors.surfaceMuted, marginBottom: 10 },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  searchBox: { margin: 16, marginBottom: 12 },
+  list: { paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  plate: { fontFamily: fonts.display, fontSize: 17, fontWeight: '700', letterSpacing: 0.3, color: colors.textPrimary },
+  makeModel: { fontSize: 14, color: colors.textMuted, marginTop: 1 },
+  divider: { height: 1, backgroundColor: colors.border, marginTop: 8, marginBottom: 16 },
+  cardFooter: { 
+    flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, minHeight: 48, paddingLeft: 14, paddingRight: 6,
+    borderTopWidth: 1, borderTopColor: colors.border,
+  },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 12, color: colors.textMuted },
+  metaText: { fontSize: 13, color: colors.textMuted },
   actionGroup: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
-  actionBtn: { width: 30, height: 30, borderRadius: radius.lg, backgroundColor: colors.primarySoft, justifyContent: 'center', alignItems: 'center' },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  empty: { alignItems: 'center', marginTop: 60, gap: 8 },
-  emptyTitle: { fontSize: 17, fontWeight: 'bold', color: colors.textSecondary },
-  emptySub: { fontSize: 13, color: colors.textFaint },
-  fab: { position: 'absolute', bottom: TAB_BAR_CLEARANCE, right: 24, width: 56, height: 56, borderRadius: radius.xxl, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', shadowColor: colors.primary, shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   // Modal
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.textSecondary, marginBottom: 8 },
-  field: { marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
-  input: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 12, height: 44, fontSize: 15, color: colors.textStrong },
+  sectionLabel: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  field: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  input: { height: 48, paddingHorizontal: 14, fontSize: 15, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
   inputError: { borderColor: colors.danger },
-  fieldError: { fontSize: 12, color: colors.danger, marginTop: 5 },
+  fieldError: { fontSize: 13, color: colors.danger, marginTop: 5 },
 
   row: { flexDirection: 'row' },
   // Customer picker
-  searchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, paddingHorizontal: 10, height: 42, marginBottom: 8 },
-  searchInput: { flex: 1, fontSize: 14, color: colors.textStrong },
-  customerList: { maxHeight: 160, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, marginBottom: 8 },
-  customerOption: { padding: 10, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted },
-  customerSelected: { backgroundColor: colors.primarySoft },
+  searchRow: { marginBottom: 8 },
+  customerList: { maxHeight: 176, borderWidth: 1, borderColor: colors.border, marginBottom: 8 },
+  customerOption: { paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
+  customerSelected: { backgroundColor: colors.surfaceMuted },
   customerOptionName: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  customerOptionPhone: { fontSize: 12, color: colors.textMuted },
+  customerOptionPhone: { fontSize: 13, color: colors.textMuted },
   noCustomer: { padding: 12, textAlign: 'center', color: colors.textFaint, fontSize: 13 },
-  selectedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: palette.green50, borderWidth: 1, borderColor: palette.green200, borderRadius: radius.lg, paddingHorizontal: 10, paddingVertical: 6 },
-  selectedChipText: { flex: 1, fontSize: 13, color: palette.emerald700, fontWeight: '500' },
+  selectedChip: { 
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8,
+    backgroundColor: tones.success.bg, borderWidth: 1, borderColor: tones.success.edge,
+  },
+  selectedChipText: { flex: 1, fontSize: 14, fontWeight: '500', color: tones.success.fg },
 });

@@ -2,19 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useGarage } from '../context/GarageContext';
 import { formatMoney } from '../utils/format';
 import {
-  View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform, Alert, StatusBar
+  View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, Alert
 } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { getJobCard, saveJobCardEstimation } from '../api/jobCardService';
 import { getGarage } from '../api/garageService';
+import Button from '../components/Button';
+import EmptyState from '../components/EmptyState';
+import ScreenHeader from '../components/ScreenHeader';
+import SummaryPanel from '../components/SummaryPanel';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { JobCard } from '../types/models';
 import { estimationSchema, describeEstimationIssue } from '../utils/validation';
 import { getErrorMessage } from '../utils/errors';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts, tones } from '../theme';
 
 type Props = RootStackScreenProps<'EstimationEditor'>;
 
@@ -205,19 +209,13 @@ export default function EstimationEditorScreen({ route, navigation }: Props) {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ResponsiveScreen>
       <View style={s.container}>
-        {/* Header */}
-        <View style={s.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
-            <Ionicons name="close" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={s.headerTitle}>Edit Estimation</Text>
-            <Text style={s.headerSub}>{jobCard?.jobCardNumber}</Text>
-          </View>
-          <TouchableOpacity onPress={handleSave} disabled={saving} style={[s.saveHeaderBtn, saving && { opacity: 0.5 }]}>
-            {saving ? <ActivityIndicator color={colors.textOnPrimary} size="small" /> : <Text style={s.saveHeaderText}>Save</Text>}
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader
+          title="Edit Estimation"
+          subtitle={jobCard?.jobCardNumber}
+          backIcon="close"
+          onBack={() => navigation.goBack()}
+          action={<Button label="Save" size="sm" onPress={handleSave} loading={saving} />}
+        />
 
         <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled">
 
@@ -225,17 +223,11 @@ export default function EstimationEditorScreen({ route, navigation }: Props) {
           <View style={s.sectionHeader}>
             <Ionicons name="cube-outline" size={18} color={colors.primary} />
             <Text style={s.sectionTitle}>Parts</Text>
-            <TouchableOpacity onPress={addPart} style={s.addBtn}>
-              <Ionicons name="add" size={16} color={colors.primary} />
-              <Text style={s.addBtnText}>Add Part</Text>
-            </TouchableOpacity>
+            <Button label="Add Part" icon="add" variant="secondary" size="sm" onPress={addPart} />
           </View>
 
           {parts.length === 0 && (
-            <View style={s.emptyState}>
-              <Ionicons name="cube-outline" size={32} color={colors.border} />
-              <Text style={s.emptyText}>No parts added yet</Text>
-            </View>
+            <View style={s.itemCard}><EmptyState icon="cube-outline" title="No parts added yet" /></View>
           )}
 
           {parts.map((part, i) => (
@@ -283,33 +275,26 @@ export default function EstimationEditorScreen({ route, navigation }: Props) {
                 <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                   <Text style={s.fieldLabel}>Total</Text>
                   <View style={s.totalBox}>
-                    <Text style={s.totalText}>{fmt((parseFloat(part.quantity) || 0) * (parseFloat(part.unitPrice) || 0))}</Text>
+                    <Text style={s.totalText} numberOfLines={1} adjustsFontSizeToFit>{fmt((parseFloat(part.quantity) || 0) * (parseFloat(part.unitPrice) || 0))}</Text>
                   </View>
                 </View>
               </View>
 
-              <TouchableOpacity onPress={() => removePart(i)} style={s.removeBtn}>
-                <Ionicons name="trash-outline" size={14} color={colors.danger} />
-                <Text style={s.removeBtnText}>Remove</Text>
-              </TouchableOpacity>
+              <View style={s.removeRow}>
+                <Button label="Remove" icon="trash-outline" variant="ghost" size="sm" onPress={() => removePart(i)} />
+              </View>
             </View>
           ))}
 
           {/* ── LABOR SECTION ── */}
           <View style={[s.sectionHeader, { marginTop: 24 }]}>
-            <Ionicons name="construct-outline" size={18} color={colors.warning} />
+            <Ionicons name="construct-outline" size={18} color={colors.primary} />
             <Text style={s.sectionTitle}>Labor</Text>
-            <TouchableOpacity onPress={addLabor} style={s.addBtn}>
-              <Ionicons name="add" size={16} color={colors.primary} />
-              <Text style={s.addBtnText}>Add Labor</Text>
-            </TouchableOpacity>
+            <Button label="Add Labor" icon="add" variant="secondary" size="sm" onPress={addLabor} />
           </View>
 
           {labor.length === 0 && (
-            <View style={s.emptyState}>
-              <Ionicons name="construct-outline" size={32} color={colors.border} />
-              <Text style={s.emptyText}>No labor items added yet</Text>
-            </View>
+            <View style={s.itemCard}><EmptyState icon="construct-outline" title="No labor items added yet" /></View>
           )}
 
           {labor.map((l, i) => (
@@ -355,21 +340,20 @@ export default function EstimationEditorScreen({ route, navigation }: Props) {
                 <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                   <Text style={s.fieldLabel}>Total</Text>
                   <View style={s.totalBox}>
-                    <Text style={s.totalText}>{fmt((parseFloat(l.hours) || 0) * (parseFloat(l.ratePerHour) || 0))}</Text>
+                    <Text style={s.totalText} numberOfLines={1} adjustsFontSizeToFit>{fmt((parseFloat(l.hours) || 0) * (parseFloat(l.ratePerHour) || 0))}</Text>
                   </View>
                 </View>
               </View>
 
-              <TouchableOpacity onPress={() => removeLabor(i)} style={s.removeBtn}>
-                <Ionicons name="trash-outline" size={14} color={colors.danger} />
-                <Text style={s.removeBtnText}>Remove</Text>
-              </TouchableOpacity>
+              <View style={s.removeRow}>
+                <Button label="Remove" icon="trash-outline" variant="ghost" size="sm" onPress={() => removeLabor(i)} />
+              </View>
             </View>
           ))}
 
           {/* ── DISCOUNT & TAX ── */}
           <View style={[s.sectionHeader, { marginTop: 24 }]}>
-            <Ionicons name="calculator-outline" size={18} color={colors.success} />
+            <Ionicons name="calculator-outline" size={18} color={colors.primary} />
             <Text style={s.sectionTitle}>Discount & Tax</Text>
           </View>
 
@@ -402,54 +386,23 @@ export default function EstimationEditorScreen({ route, navigation }: Props) {
           </View>
 
           {/* ── LIVE TOTALS ── */}
-          <View style={s.totalsCard}>
-            <Text style={s.totalsTitle}>ESTIMATION SUMMARY</Text>
-            <View style={s.totalsRow}>
-              <Text style={s.totalsLabel}>Parts Total</Text>
-              <Text style={s.totalsValue}>{fmt(partsTotal)}</Text>
-            </View>
-            <View style={s.totalsRow}>
-              <Text style={s.totalsLabel}>Labor Total</Text>
-              <Text style={s.totalsValue}>{fmt(laborTotal)}</Text>
-            </View>
-            <View style={s.totalsRow}>
-              <Text style={s.totalsLabel}>Subtotal</Text>
-              <Text style={s.totalsValue}>{fmt(subtotal)}</Text>
-            </View>
-            {disc > 0 && (
-              <View style={s.totalsRow}>
-                <Text style={[s.totalsLabel, { color: colors.success }]}>Discount</Text>
-                <Text style={[s.totalsValue, { color: colors.success }]}>-{fmt(disc)}</Text>
-              </View>
-            )}
-            <View style={s.totalsRow}>
-              <Text style={s.totalsLabel}>{locale.taxLabel} ({tax}%)</Text>
-              <Text style={s.totalsValue}>{fmt(taxAmount)}</Text>
-            </View>
-            <View style={s.totalsDivider} />
-            <View style={s.totalsRow}>
-              <Text style={s.grandLabel}>Grand Total</Text>
-              <Text style={s.grandValue}>{fmt(grandTotal)}</Text>
-            </View>
+          <View style={s.summary}>
+            <SummaryPanel
+              rows={[
+                { label: 'Parts Total', value: fmt(partsTotal) },
+                { label: 'Labor Total', value: fmt(laborTotal) },
+                { label: 'Subtotal', value: fmt(subtotal) },
+                ...(disc > 0 ? [{ label: 'Discount', value: `-${fmt(disc)}`, tone: 'success' as const }] : []),
+                { label: `${locale.taxLabel} (${tax}%)`, value: fmt(taxAmount) },
+              ]}
+              totalLabel="Grand Total"
+              total={fmt(grandTotal)}
+            />
           </View>
 
           {/* Save button at bottom */}
           {estimationError ? <Text style={s.estimationError}>{estimationError}</Text> : null}
-          <TouchableOpacity
-            style={[s.saveBtn, saving && { opacity: 0.6 }]}
-            onPress={handleSave}
-            disabled={saving}
-            activeOpacity={0.85}
-          >
-            {saving ? (
-              <ActivityIndicator color={colors.textOnPrimary} />
-            ) : (
-              <>
-                <Ionicons name="checkmark-circle-outline" size={20} color={colors.textOnPrimary} />
-                <Text style={s.saveBtnText}>Save Estimation</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <Button label="Save Estimation" icon="checkmark" onPress={handleSave} loading={saving} style={s.save} />
 
         </ScrollView>
       </View>
@@ -462,86 +415,24 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'ios' ? 54 : (StatusBar.currentHeight || 24) + 10,
-    paddingBottom: 14, paddingHorizontal: 16,
-    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.surfaceMuted,
-  },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 17, fontWeight: 'bold', color: colors.textPrimary },
-  headerSub: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
-  saveHeaderBtn: {
-    backgroundColor: colors.primary, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 7,
-  },
-  saveHeaderText: { color: colors.textOnPrimary, fontSize: 14, fontWeight: 'bold' },
 
   scroll: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 40 },
 
   // Section headers
-  sectionHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12,
-  },
-  sectionTitle: { flex: 1, fontSize: 14, fontWeight: 'bold', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 },
-  addBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    borderWidth: 1, borderColor: colors.primary, borderRadius: radius.lg,
-    paddingHorizontal: 10, paddingVertical: 5, borderStyle: 'dashed',
-  },
-  addBtnText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, marginBottom: 12 },
+  sectionTitle: { flex: 1, fontFamily: fonts.display, fontSize: 18, fontWeight: '700', letterSpacing: -0.2, color: colors.textPrimary },
+
+  removeRow: { alignItems: 'flex-end' },
+  summary: { marginTop: 24 },
+  save: { marginTop: 16 },
 
   // Item cards
-  itemCard: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginBottom: 10,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4, borderWidth: 1, borderColor: colors.surfaceMuted,
-  },
-  fieldRow: { flexDirection: 'row', marginBottom: 8 },
-  fieldLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.3 },
-  input: {
-    backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg,
-    paddingHorizontal: 10, height: 40, fontSize: 14, color: colors.textStrong,
-  },
-  totalBox: {
-    backgroundColor: palette.sky50, borderWidth: 1, borderColor: palette.sky100, borderRadius: radius.lg,
-    height: 40, justifyContent: 'center', paddingHorizontal: 10,
-  },
-  totalText: { fontSize: 14, fontWeight: 'bold', color: palette.sky700 },
-
-  removeBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    alignSelf: 'flex-end', marginTop: 4, paddingVertical: 4, paddingHorizontal: 8,
-  },
-  removeBtnText: { fontSize: 12, color: colors.danger, fontWeight: '600' },
-
-  // Empty
-  emptyState: {
-    alignItems: 'center', paddingVertical: 24, gap: 8,
-    backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: 10,
-    borderWidth: 1, borderColor: colors.surfaceMuted, borderStyle: 'dashed',
-  },
-  emptyText: { fontSize: 13, color: colors.textFaint },
-
-  // Totals
-  totalsCard: {
-    backgroundColor: colors.primarySoftAlt, borderRadius: radius.lg, padding: 16, marginTop: 24,
-    borderWidth: 1, borderColor: palette.indigo200,
-  },
-  totalsTitle: { fontSize: 11, fontWeight: '800', color: palette.indigo700, letterSpacing: 1, marginBottom: 12 },
-  totalsRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
-  totalsLabel: { fontSize: 14, color: colors.textMuted },
-  totalsValue: { fontSize: 14, color: colors.textPrimary, fontWeight: '600' },
-  totalsDivider: { height: 1, backgroundColor: palette.indigo300, marginVertical: 8 },
-  grandLabel: { fontSize: 17, fontWeight: 'bold', color: colors.textPrimary },
-  grandValue: { fontSize: 20, fontWeight: 'bold', color: colors.primary },
-
-  // Save button
-  estimationError: { fontSize: 13, color: colors.danger, marginTop: 16, textAlign: 'center' },
-  saveBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.primary, borderRadius: radius.lg, paddingVertical: 16, marginTop: 20,
-    shadowColor: colors.primary, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
-  saveBtnText: { color: colors.textOnPrimary, fontSize: 16, fontWeight: 'bold' },
+  itemCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 10 },
+  fieldRow: { flexDirection: 'row', marginBottom: 12 },
+  fieldLabel: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
+  input: { height: 48, paddingHorizontal: 12, fontSize: 15, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
+  totalBox: { height: 48, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
+  totalText: { fontFamily: fonts.display, fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  estimationError: { fontSize: 14, color: tones.danger.fg, marginTop: 16, textAlign: 'center' },
 });

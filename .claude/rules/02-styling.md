@@ -24,8 +24,9 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   title: {
+    fontFamily: fonts.display,
     fontSize: type.display,
-    fontWeight: 'bold',
+    fontWeight: '800',
     color: colors.textPrimary,
   },
 });
@@ -37,16 +38,16 @@ const styles = StyleSheet.create({
 ### Colours come from `src/theme.ts` — never a hex literal
 
 ```javascript
-import { colors, radius, spacing, elevation } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.lg,
-    ...elevation.card,
   },
-  title: { fontSize: type.title, fontWeight: 'bold', color: colors.textPrimary },
+  title: { fontFamily: fonts.display, fontSize: type.title, fontWeight: '700', color: colors.textPrimary },
 });
 ```
 
@@ -63,64 +64,20 @@ Two pairs that are easy to get wrong:
   (orange) is the one action that completes a flow.** At most one `accent` per
   screen or it stops meaning anything.
 
-The reference values below are what the tokens resolve to. They are documented
-for cross-repo comparison, not for copying into a StyleSheet:
+### Square, flat, ruled
 
-| Token              | Hex        | Usage                          |
-| ------------------ | ---------- | ------------------------------ |
-| **Primary**        | `#3b5ff8`  | Active tab tint, primary buttons, links |
-| **Background**     | `#f9fafb`  | Screen background (`gray-50`)  |
-| **Card Background** | `#ffffff` | Card/surface background        |
-| **Text Primary**   | `#111827`  | Headings, primary text (`gray-900`) |
-| **Text Secondary** | `#4b5563`  | Body text (`gray-600`)         |
-| **Text Muted**     | `#6b7280`  | Captions, labels (`gray-500`)  |
-| **Border**         | `#e5e7eb`  | Card borders (`gray-200`)      |
-| **Border Light**   | `#f3f4f6`  | List separators (`gray-100`)   |
-| **Success**        | `#10b981`  | Success states, positive       |
-| **Warning**        | `#f59e0b`  | Warning states, pending        |
-| **Danger/Error**   | `#ef4444`  | Error states, destructive      |
-| **Info**           | `#3b82f6`  | Informational states           |
-| **Purple Accent**  | `#8b5cf6`  | Charts, secondary accent       |
+- **No corner radius.** Every `radius` token is 0 except `radius.full`, which is
+  only for things that are circles by function: avatars, status dots, step
+  markers.
+- **No shadows and no `elevation`.** Depth is a one-pixel `colors.border` rule or
+  a change of ground (`background`, `surface`, `surfaceMuted`, `ink`).
+- **Status colours come from `tones`**, through `Badge` or `Notice`. Never pair a
+  foreground and a soft ground by hand; the pairs in `tones` clear 4.5:1.
+- **Icons sit straight on the ground**, in `colors.primary`. No tinted tile
+  behind them.
 
-> Extracted into `src/theme.ts`. The app moved onto the shared bone/ink ramp
-> afterwards, so several rows above describe the *web* palette rather than
-> what mobile renders today — `theme.ts` is the source of truth for mobile.
-
-### Standard Component Styles
-
-```javascript
-// Card pattern — elevation.card carries both the iOS shadow* props and the
-// Android elevation, so spreading it covers both platforms.
-card: {
-  backgroundColor: colors.surface,
-  borderRadius: radius.lg,
-  padding: spacing.lg,
-  marginBottom: spacing.lg,
-  ...elevation.card,
-},
-
-// Screen container
-container: {
-  flex: 1,
-  backgroundColor: colors.background,
-  padding: spacing.lg,
-},
-
-// Loading container
-loadingContainer: {
-  flex: 1,
-  justifyContent: 'center',
-  alignItems: 'center',
-},
-
-// Section title
-sectionTitle: {
-  fontSize: type.title,
-  fontWeight: 'bold',
-  color: colors.textPrimary,
-  marginBottom: spacing.lg,
-},
-```
+Do not restate a card, button, badge or search box in a screen's StyleSheet. The
+shared component list is in `CLAUDE.md`, under "Use the components that exist".
 
 ### Spacing Standards
 
@@ -128,21 +85,22 @@ sectionTitle: {
 | ------------------ | ------- |
 | Screen padding     | `spacing.lg` (16) |
 | Card padding       | `spacing.lg` (16) |
-| Card border radius | `radius.lg` (10)  |
-| Card margin bottom | `spacing.lg` (16) |
-| Section gap        | `spacing.xl` (20) |
+| Gap between cards  | `spacing.lg` (16) |
+| Gap between list rows | 10 |
 | Element spacing    | `spacing.sm`–`md` |
+| Input and button height | 48 (`Button size="sm"` is 36 with a larger hit area) |
 
 ### Typography Standards
 
-| Element            | Size              | Weight   | Colour                 |
-| ------------------ | ----------------- | -------- | ---------------------- |
-| Screen title       | `type.display`    | `bold`   | `colors.textPrimary`   |
-| Section title      | `type.title`      | `bold`   | `colors.textPrimary`   |
-| Stat value         | `type.heading`    | `bold`   | `colors.textStrong`    |
-| Body text          | `type.bodyLarge`  | `normal` | `colors.textSecondary` |
-| Label text         | `type.label`      | `500`    | `colors.textMuted`     |
-| Caption/muted      | `type.small`      | `normal` | `colors.textFaint`     |
+| Element            | Font    | Size              | Weight   | Colour                 |
+| ------------------ | ------- | ----------------- | -------- | ---------------------- |
+| Screen or card title | display | `type.title`    | `700`    | `colors.textPrimary`   |
+| Large heading      | display | `type.display`    | `800`    | `colors.textPrimary`   |
+| Figures and money  | display | `type.subtitle`+  | `700`-`800` | `colors.textPrimary` |
+| Body text          | body    | `type.bodyLarge`  | `400`    | `colors.textSecondary` |
+| Field label        | body    | `type.body`       | `600`    | `colors.textSecondary` |
+| Caption            | body    | `type.label`      | `400`    | `colors.textMuted`     |
+| Placeholder        | body    | `type.bodyLarge`  | `400`    | `colors.textFaint`, on `surface` only |
 
 ---
 

@@ -1,8 +1,13 @@
 import React, { useCallback, useLayoutEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator, DeviceEventEmitter } from 'react-native';
+import {
+  View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator,
+  DeviceEventEmitter
+} from 'react-native';
+import { Text } from '../components/Text';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Toast from 'react-native-toast-message';
+import EmptyState from '../components/EmptyState';
 import ResponsiveScreen from '../components/ResponsiveScreen';
 import HeaderIconButton from '../components/HeaderIconButton';
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from '../api/notificationService';
@@ -12,7 +17,7 @@ import { useGlobalLoader } from '../context/GlobalLoaderContext';
 import { ACTIVE_GARAGE_KEY, NOTIFICATIONS_CHANGED_EVENT, NOTIFICATIONS_FETCH_LIMIT } from '../utils/constants';
 import type { RootStackScreenProps } from '../types/navigation';
 import type { AppNotification } from '../types/models';
-import { colors, elevation, radius, spacing, type } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Props = RootStackScreenProps<'Notifications'>;
 
@@ -70,9 +75,12 @@ export default function NotificationsScreen({ navigation }: Props) {
   }, [hasRole, activeGarageId, switchGarage, navigation]);
 
   const renderItem = useCallback(({ item }: { item: AppNotification }) => (
-    <TouchableOpacity style={[s.row, !item.readAt && s.unread]} onPress={() => open(item)} accessibilityRole="button">
-      <Text style={s.title}>{item.title}</Text>
-      <Text style={s.body}>{item.body}</Text>
+    <TouchableOpacity style={s.row} onPress={() => open(item)} accessibilityRole="button" accessibilityLabel={`${item.readAt ? '' : 'Unread. '}${item.title}. ${item.body}`}>
+      <View style={[s.dot, !!item.readAt && s.dotRead]} />
+      <View style={s.text}>
+        <Text style={[s.title, !!item.readAt && s.titleRead]}>{item.title}</Text>
+        <Text style={s.body}>{item.body}</Text>
+      </View>
     </TouchableOpacity>
   ), [open]);
 
@@ -87,7 +95,7 @@ export default function NotificationsScreen({ navigation }: Props) {
             keyExtractor={keyExtractor}
             contentContainerStyle={s.list}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-            ListEmptyComponent={<Text style={s.empty}>No notifications yet</Text>}
+            ListEmptyComponent={<EmptyState icon="notifications-outline" title="No notifications yet" />}
             renderItem={renderItem}
           />
         )}
@@ -99,10 +107,15 @@ export default function NotificationsScreen({ navigation }: Props) {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loader: { marginTop: spacing.xxxl },
-  list: { padding: spacing.lg, gap: spacing.md },
-  empty: { textAlign: 'center', color: colors.textMuted, fontSize: type.body, marginTop: spacing.xxxl },
-  row: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: 2, ...elevation.card },
-  unread: { backgroundColor: colors.primarySoft },
+  list: { padding: spacing.lg, gap: spacing.sm },
+  row: { 
+    flexDirection: 'row', gap: spacing.md, padding: spacing.lg,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+  },
+  dot: { width: 8, height: 8, borderRadius: radius.full, marginTop: 6, backgroundColor: colors.primary },
+  dotRead: { backgroundColor: 'transparent' },
+  text: { flex: 1, gap: 2 },
+  titleRead: { fontWeight: '500' },
   title: { fontSize: type.bodyLarge, fontWeight: '700', color: colors.textPrimary },
-  body: { fontSize: type.body, color: colors.textSecondary },
+  body: { fontSize: type.body, lineHeight: 20, color: colors.textMuted },
 });

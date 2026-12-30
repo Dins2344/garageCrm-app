@@ -1,7 +1,10 @@
 import React, { ComponentProps } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import Badge from './Badge';
+import Button from './Button';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, palette, radius } from '../theme';
+import { colors, radius, tones } from '../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -9,17 +12,16 @@ interface StatusStep {
   value: string;
   label: string;
   icon: IconName;
-  color: string;
 }
 
 const STATUS_FLOW: StatusStep[] = [
-  { value: 'new',              label: 'New',              icon: 'add-circle-outline',    color: colors.info },
-  { value: 'estimation_sent',  label: 'Estimation Sent',  icon: 'send-outline',          color: colors.warning },
-  { value: 'approved',         label: 'Approved',         icon: 'checkmark-circle-outline', color: palette.violet500 },
-  { value: 'in_progress',      label: 'In Progress',      icon: 'construct-outline',     color: palette.pink500 },
-  { value: 'quality_check',    label: 'Quality Check',    icon: 'shield-checkmark-outline', color: palette.cyan500 },
-  { value: 'ready_for_pickup', label: 'Ready for Pickup', icon: 'car-outline',           color: colors.success },
-  { value: 'delivered',        label: 'Delivered',        icon: 'checkmark-done-outline', color: colors.textMuted },
+  { value: 'new',              label: 'New',              icon: 'add-circle-outline' },
+  { value: 'estimation_sent',  label: 'Estimation Sent',  icon: 'send-outline' },
+  { value: 'approved',         label: 'Approved',         icon: 'checkmark-circle-outline' },
+  { value: 'in_progress',      label: 'In Progress',      icon: 'construct-outline' },
+  { value: 'quality_check',    label: 'Quality Check',    icon: 'shield-checkmark-outline' },
+  { value: 'ready_for_pickup', label: 'Ready for Pickup', icon: 'car-outline' },
+  { value: 'delivered',        label: 'Delivered',        icon: 'checkmark-done-outline' },
 ];
 
 export interface StatusStepperProps {
@@ -47,28 +49,26 @@ export default function StatusStepper({ currentStatus, onStatusChange, updating,
   const deliveredBlocked = nextStep?.value === 'delivered' && !hasInvoice;
 
   return (
-    <View style={styles.container}>
+    <View>
       {/* Pipeline visualization */}
       <View style={styles.pipeline}>
         {STATUS_FLOW.map((step, i) => {
           const isPast = !isCancelled && i < currentIndex;
           const isCurrent = !isCancelled && i === currentIndex;
-          const isFuture = isCancelled || i > currentIndex;
 
           return (
             <View key={step.value} style={styles.stepRow}>
               {/* Connector line (above) */}
               {i > 0 && (
-                <View style={[styles.connectorLine, isPast || isCurrent ? { backgroundColor: step.color } : {}]} />
+                <View style={[styles.connectorLine, (isPast || isCurrent) && styles.connectorDone]} />
               )}
 
               {/* Step node */}
               <View style={styles.stepNode}>
                 <View style={[
                   styles.circle,
-                  isCurrent && { backgroundColor: step.color, borderColor: step.color },
-                  isPast && { backgroundColor: step.color, borderColor: step.color },
-                  isFuture && { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+                  isCurrent && styles.circleCurrent,
+                  isPast && styles.circleDone,
                 ]}>
                   {isPast ? (
                     <Ionicons name="checkmark" size={14} color={colors.textOnPrimary} />
@@ -81,17 +81,13 @@ export default function StatusStepper({ currentStatus, onStatusChange, updating,
 
                 <Text style={[
                   styles.stepLabel,
-                  isCurrent && { color: step.color, fontWeight: '700' },
-                  isPast && { color: colors.textMuted },
+                  isCurrent && styles.stepLabelCurrent,
+                  isPast && styles.stepLabelDone,
                 ]} numberOfLines={2}>
                   {step.label}
                 </Text>
 
-                {isCurrent && (
-                  <View style={[styles.currentBadge, { backgroundColor: step.color + '18' }]}>
-                    <Text style={[styles.currentText, { color: step.color }]}>Current</Text>
-                  </View>
-                )}
+                {isCurrent && <Badge label="Current" tone="info" />}
               </View>
             </View>
           );
@@ -110,22 +106,12 @@ export default function StatusStepper({ currentStatus, onStatusChange, updating,
       {!isCancelled && (
         <View style={styles.actions}>
           {nextStep && !deliveredBlocked && (
-            <TouchableOpacity
-              style={[styles.nextBtn, { backgroundColor: nextStep.color }]}
+            <Button
+              label={`Move to: ${nextStep.label}`}
+              iconRight="arrow-forward"
               onPress={() => onStatusChange(nextStep.value)}
-              disabled={updating}
-              activeOpacity={0.8}
-            >
-              {updating ? (
-                <ActivityIndicator color={colors.textOnPrimary} size="small" />
-              ) : (
-                <>
-                  <Ionicons name={nextStep.icon} size={18} color={colors.textOnPrimary} />
-                  <Text style={styles.nextBtnText}>Move to: {nextStep.label}</Text>
-                  <Ionicons name="arrow-forward" size={16} color={colors.textOnPrimary} />
-                </>
-              )}
-            </TouchableOpacity>
+              loading={updating}
+            />
           )}
 
           {deliveredBlocked && (
@@ -139,15 +125,7 @@ export default function StatusStepper({ currentStatus, onStatusChange, updating,
           )}
 
           {currentStatus !== 'delivered' && canCancel && (
-            <TouchableOpacity
-              style={styles.cancelBtn}
-              onPress={() => onStatusChange('cancelled')}
-              disabled={updating}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="close-circle-outline" size={16} color={colors.danger} />
-              <Text style={styles.cancelBtnText}>Cancel Job</Text>
-            </TouchableOpacity>
+            <Button label="Cancel Job" variant="secondary" onPress={() => onStatusChange('cancelled')} disabled={updating} />
           )}
 
           {currentStatus === 'delivered' && (
@@ -163,28 +141,14 @@ export default function StatusStepper({ currentStatus, onStatusChange, updating,
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 16,
-    shadowColor: colors.shadowHard,
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
 
   pipeline: { marginBottom: 16 },
 
   stepRow: { alignItems: 'flex-start' },
 
-  connectorLine: {
-    width: 2,
-    height: 16,
-    backgroundColor: colors.border,
-    marginLeft: 13,
-    borderRadius: 1,
-  },
+  connectorLine: { width: 2, height: 16, backgroundColor: colors.border, marginLeft: 13 },
+
+  connectorDone: { backgroundColor: colors.success },
 
   stepNode: {
     flexDirection: 'row',
@@ -196,7 +160,7 @@ const styles = StyleSheet.create({
   circle: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radius.full,
     borderWidth: 2,
     borderColor: colors.border,
     backgroundColor: colors.surfaceMuted,
@@ -204,31 +168,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
+  circleCurrent: { backgroundColor: colors.primary, borderColor: colors.primary },
+  circleDone: { backgroundColor: colors.success, borderColor: colors.success },
+
   futureDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: radius.full,
     backgroundColor: colors.borderStrong,
   },
 
-  stepLabel: {
-    fontSize: 13,
-    color: colors.borderStrong,
-    fontWeight: '500',
-    flexShrink: 1,
-  },
+  stepLabel: { fontSize: 14, color: colors.textFaint, flexShrink: 1 },
 
-  currentBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
-  },
-  currentText: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
+  stepLabelCurrent: { color: colors.primary, fontWeight: '700' },
+  stepLabelDone: { color: colors.success, fontWeight: '500' },
+
 
   // Cancelled
   cancelledBanner: {
@@ -245,32 +199,7 @@ const styles = StyleSheet.create({
   // Actions
   actions: { gap: 10 },
 
-  nextBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: radius.md,
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  nextBtnText: { color: colors.textOnPrimary, fontSize: 15, fontWeight: 'bold' },
 
-  cancelBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: palette.red200,
-    backgroundColor: palette.redTintSoft,
-  },
-  cancelBtnText: { fontSize: 13, fontWeight: '600', color: colors.danger },
 
   blockedBanner: {
     flexDirection: 'row',
@@ -280,10 +209,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     padding: 12,
     borderWidth: 1,
-    borderColor: palette.amber200,
+    borderColor: tones.warning.edge,
   },
-  blockedTitle: { fontSize: 14, fontWeight: '700', color: palette.amber700 },
-  blockedSub: { fontSize: 12, color: palette.amber800, marginTop: 1 },
+  blockedTitle: { fontSize: 14, fontWeight: '700' },
+  blockedSub: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
 
   completedBanner: {
     flexDirection: 'row',

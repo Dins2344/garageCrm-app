@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { useNavigation } from '@react-navigation/native';
@@ -14,7 +15,7 @@ import MonthStepper from './MonthStepper';
 import { Skeleton } from './Skeleton';
 import type { MonthlyMetrics } from '../types/models';
 import type { RootStackParamList } from '../types/navigation';
-import { colors, palette, radius } from '../theme';
+import { colors, fonts } from '../theme';
 
 /** Whole-percent change against last month; null when last month was zero. */
 const changeVsPrevious = (current: number, previous: number): number | null => {
@@ -29,8 +30,8 @@ function Delta({ current, previous, invert = false }: { current: number; previou
   const good = invert ? pct <= 0 : pct >= 0;
   return (
     <View style={styles.deltaRow}>
-      <Ionicons name={pct >= 0 ? 'trending-up-outline' : 'trending-down-outline'} size={13} color={good ? palette.emerald700 : colors.danger} />
-      <Text style={[styles.delta, { color: good ? palette.emerald700 : colors.danger }]}>
+      <Ionicons name={pct >= 0 ? 'trending-up-outline' : 'trending-down-outline'} size={13} color={good ? colors.success : colors.danger} />
+      <Text style={[styles.delta, { color: good ? colors.success : colors.danger }]}>
         {pct > 0 ? '+' : ''}{pct}% vs last month
       </Text>
     </View>
@@ -76,7 +77,7 @@ export default function MonthlyBusinessCard() {
     <View style={styles.card} testID="monthly-business">
       <View style={styles.header}>
         <Text style={styles.cardTitle}>Business this month</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('Expenses')} accessibilityRole="button" testID="manage-expenses">
+        <TouchableOpacity onPress={() => navigation.navigate('Expenses')} hitSlop={14} accessibilityRole="button" testID="manage-expenses">
           <Text style={styles.link}>Expenses</Text>
         </TouchableOpacity>
       </View>
@@ -95,35 +96,27 @@ export default function MonthlyBusinessCard() {
         <>
           <View style={styles.grid}>
             <View style={styles.tile} testID="metric-revenue">
-              <View style={[styles.tileIcon, { backgroundColor: `${colors.success}15` }]}>
-                <Ionicons name="cash-outline" size={16} color={colors.success} />
-              </View>
+              <Ionicons name="cash-outline" size={16} color={colors.success} />
               <Text style={styles.tileLabel}>Total revenue</Text>
-              <Text style={styles.tileValue}>{money(metrics.revenue)}</Text>
+              <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{money(metrics.revenue)}</Text>
               <Delta current={metrics.revenue} previous={metrics.previous.revenue} />
             </View>
             <View style={styles.tile} testID="metric-services">
-              <View style={[styles.tileIcon, { backgroundColor: `${colors.info}15` }]}>
-                <Ionicons name="checkmark-done-outline" size={16} color={colors.info} />
-              </View>
+              <Ionicons name="checkmark-done-outline" size={16} color={colors.info} />
               <Text style={styles.tileLabel}>Services completed</Text>
-              <Text style={styles.tileValue}>{metrics.services}</Text>
+              <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{metrics.services}</Text>
               <Delta current={metrics.services} previous={metrics.previous.services} />
             </View>
             <View style={styles.tile} testID="metric-expenses">
-              <View style={[styles.tileIcon, { backgroundColor: `${colors.danger}15` }]}>
-                <Ionicons name="wallet-outline" size={16} color={colors.danger} />
-              </View>
+              <Ionicons name="wallet-outline" size={16} color={colors.danger} />
               <Text style={styles.tileLabel}>Total expenses</Text>
-              <Text style={styles.tileValue}>{money(metrics.expenses)}</Text>
+              <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{money(metrics.expenses)}</Text>
               <Delta current={metrics.expenses} previous={metrics.previous.expenses} invert />
             </View>
             <View style={styles.tile} testID="metric-profit">
-              <View style={[styles.tileIcon, { backgroundColor: `${profitPositive ? palette.emerald700 : colors.danger}15` }]}>
-                <Ionicons name={profitPositive ? 'trending-up-outline' : 'trending-down-outline'} size={16} color={profitPositive ? palette.emerald700 : colors.danger} />
-              </View>
+              <Ionicons name={profitPositive ? 'trending-up-outline' : 'trending-down-outline'} size={16} color={profitPositive ? colors.success : colors.danger} />
               <Text style={styles.tileLabel}>{profitPositive ? 'Net profit' : 'Net loss'}</Text>
-              <Text style={[styles.tileValue, !profitPositive && { color: colors.danger }]}>{money(Math.abs(metrics.netProfit))}</Text>
+              <Text style={[styles.tileValue, !profitPositive && { color: colors.danger }]} numberOfLines={1} adjustsFontSizeToFit>{money(Math.abs(metrics.netProfit))}</Text>
               <Delta current={metrics.netProfit} previous={metrics.previous.netProfit} />
             </View>
           </View>
@@ -137,7 +130,7 @@ export default function MonthlyBusinessCard() {
                   <View key={row.category} style={styles.breakdownRow}>
                     <Text style={styles.breakdownLabel} numberOfLines={1}>{EXPENSE_CATEGORY_LABEL[row.category] || row.category}</Text>
                     <View style={styles.barTrack}><View style={[styles.barFill, { width: `${share}%` }]} /></View>
-                    <Text style={styles.breakdownValue}>{money(row.total)}</Text>
+                    <Text style={styles.breakdownValue} numberOfLines={1} adjustsFontSizeToFit>{money(row.total)}</Text>
                   </View>
                 );
               })}
@@ -150,26 +143,22 @@ export default function MonthlyBusinessCard() {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 16,
-    shadowColor: colors.shadowAmbient, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
-  },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  cardTitle: { fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
+  cardTitle: { fontFamily: fonts.display, fontSize: 16, fontWeight: 'bold', color: colors.textPrimary },
   link: { fontSize: 13, fontWeight: '700', color: colors.primary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
-  tile: { width: '48%', flexGrow: 1, backgroundColor: colors.background, borderRadius: radius.md, padding: 12 },
-  tileIcon: { width: 28, height: 28, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  tileLabel: { fontSize: 12, color: colors.textMuted },
-  tileValue: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, marginTop: 4 },
+  tile: { width: '48%', flexGrow: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 2 },
+  tileLabel: { fontSize: 13, color: colors.textMuted, marginTop: 8 },
+  tileValue: { fontFamily: fonts.display, fontSize: 18, fontWeight: '800', color: colors.textPrimary },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
-  delta: { fontSize: 11, fontWeight: '600' },
-  deltaMuted: { fontSize: 11, color: colors.textFaint, marginTop: 6 },
+  delta: { fontSize: 12, fontWeight: '600' },
+  deltaMuted: { fontSize: 12, color: colors.textFaint, marginTop: 6 },
   breakdown: { marginTop: 16 },
   breakdownTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary, marginBottom: 8 },
   breakdownRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  breakdownLabel: { width: 110, fontSize: 12, color: colors.textSecondary },
-  barTrack: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
+  breakdownLabel: { width: 116, fontSize: 13, color: colors.textSecondary },
+  barTrack: { flex: 1, height: 6, backgroundColor: colors.surfaceSunken },
   barFill: { height: 6, backgroundColor: colors.danger },
-  breakdownValue: { width: 90, textAlign: 'right', fontSize: 12, fontWeight: '700', color: colors.textPrimary },
+  breakdownValue: { width: 96, textAlign: 'right', fontFamily: fonts.display, fontSize: 13, fontWeight: '700', color: colors.textPrimary },
 });
